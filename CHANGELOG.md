@@ -1,5 +1,10 @@
 # Hugo Open Key Changelog
 
+## Version 3.2.2 (2026-11-27) — Redesigned Visual macOS DMG Installer & Gatekeeper Guide
+- **macOS Graphical 2-Icon DMG Installer (`create-styled-dmg.sh` + `generate-dmg-background.swift`)**:
+  - Replaced plain Finder folder DMG (and removed loose `HUONG_DAN_CAI_DAT.txt` file) with a custom Retina HiDPI (`@1x` + `@2x`) graphical installer window showing **only 2 locked icons**: `HugoOpenKey` on the left ━━━▶ `Applications` on the right.
+  - Added an embedded Vietnamese Gatekeeper walkthrough directly on the DMG background so users downloading via Chrome/Safari clearly see **Step 1 (Drag & Drop)** and **Step 2 (Click "Done" — NOT "Move to Trash" — then Privacy & Security → "Open Anyway")**.
+
 ## Version 3.2.1 (2026-11-27) — Official Public Release & Update Channel (`iDMA-dev/Hugo-Open-Key`)
 - **Separated Private Development Repo & Public Release Channel**:
   - Updated all in-app auto-update checks (`version.json`), release download links, installer metadata (`HugoOpenKeySetup.iss`), and 1-line macOS installer (`scripts/install-macos.sh`) on both macOS and Windows to point to the official public distribution repository: **`https://github.com/iDMA-dev/Hugo-Open-Key`**.
