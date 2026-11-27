@@ -1,5 +1,14 @@
 # Hugo Open Key Changelog
 
+## Version 3.2.3 (2026-11-27) — SHA-256 Verified In-App Auto-Update, Windows DPI Font Fix & macOS DMG Auto-Replace
+- **Windows Dialog Overlap Fix (`AboutDialog.cpp`, `MainControlDialog.cpp`, `OpenKey.rc`)**:
+  - Replaced raw pixel `CreateFont(48, ...)` with DPI-scaled `CreateFontW(-MulDiv(18, dpiY, 72), ...)` (`Segoe UI Semibold`) and increased vertical spacing in `IDD_ABOUTBOX` and `IDD_DIALOG_TAB_INFO`, fixing clipped descenders (`g`, `p`, `y`) in `"Hugo Open Key"`.
+- **SHA-256 Verified In-App Auto-Update & Startup Check (Windows & macOS)**:
+  - Enabled asynchronous startup update check by default on both Windows and macOS.
+  - Clicking `"Kiểm tra bản mới..."` now checks live `version.json` first (`no-cache`) and, when a newer version is available, offers 1-click **"Tải & Cài đặt ngay"** — downloading the official installer + `SHA256SUMS.txt` over HTTPS, verifying cryptographic SHA-256 (`BCrypt` on Windows / `CommonCrypto` on macOS), installing silently/cleanly, and restarting automatically.
+- **macOS Smart DMG Drag-and-Drop Watcher (`NSWorkspaceDidMountNotification`)**:
+  - When `HugoOpenKey` is running and the user opens a `Hugo Open Key` `.dmg`, the running instance automatically steps out of the way so Finder Drag-and-Drop to `Applications` never shows *"is open / đang sử dụng"*, then strips quarantine, ejects the `.dmg`, and launches the newly copied app automatically.
+
 ## Version 3.2.2 (2026-11-27) — Redesigned Visual macOS DMG Installer & Gatekeeper Guide
 - **macOS Graphical 2-Icon DMG Installer (`create-styled-dmg.sh` + `generate-dmg-background.swift`)**:
   - Replaced plain Finder folder DMG (and removed loose `HUONG_DAN_CAI_DAT.txt` file) with a custom Retina HiDPI (`@1x` + `@2x`) graphical installer window showing **only 2 locked icons**: `HugoOpenKey` on the left ━━━▶ `Applications` on the right.
