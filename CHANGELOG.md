@@ -1,5 +1,16 @@
 # Hugo Open Key Changelog
 
+## Version 3.2.4 (2026-11-27) — Modern Windows Card UI (macOS Parity), Single-Window UX & P0 Reliability Hardening
+- **Redesigned Modern Windows UI Matching macOS (`ModernUI.h`, `MainControlDialog.cpp`, `MacroDialog.cpp`, `ConvertToolDialog.cpp`)**:
+  - Rebuilt all 3 Windows dialogs (*Bảng điều khiển*, *Thiết lập Gõ tắt*, *Công cụ chuyển mã*) using a lightweight native C++ Win32 + GDI+ + UxTheme + DWM Card & Segmented Pill design matching macOS 1-to-1: `#F3F4F6` backdrop with Windows 11 rounded corners, `#FFFFFF` rounded cards (`10px`), live Vietnamese/English header badge + `[ Tiếng Việt | Tiếng Anh ]` pill toggle, centered 4-tab segmented bar (`[ Bộ gõ | Gõ tắt & Gõ nhanh | Hệ thống | Giới thiệu ]`), `Segoe UI` uppercase section headers, resizable Explorer-themed macro table, `PerMonitorV2` live DPI scaling (`WM_DPICHANGED`), and `vFreeMark` free-tone placement parity.
+- **Unified Single-Window UX & Consistent Credits (macOS & Windows)**:
+  - Fixed unexpected multi-window popups on launch/install (`vShowOnStartUp = 0` default, `--startup` / `--postinstall` flags on Windows, clean permission handoff on macOS) and routed tray/menu-bar *Giới thiệu* directly into the unified **Giới thiệu** tab of **Bảng điều khiển**.
+- **Engine, Structural JSON Parser & CTest Suite (`P0.1` & `P0.2` — `tests/engine_tests.cpp`, `UpdateConfig.h`, `ConvertTool.cpp`)**:
+  - Replaced `<cassert>` with always-active `HUGO_CHECK` / `HUGO_CHECK_EQ` (**390 checks** across Debug & Release on Linux, macOS, and Windows), fixed `ConvertTool.cpp` trailing NUL byte and uppercase preservation bugs, and implemented a strict RFC 8259 recursive-descent JSON parser with bounded `0..9999` semver validation.
+- **Transactional macOS Upgrade, Off-UI Async Update & Atomic Public Release (`P0.2`–`P0.4`)**:
+  - Replaced `pgrep -x` checks on macOS (`AppDelegate.m`, `scripts/install-macos.sh`) with canonical `realpath` bundle + version readiness verification (`ready-state.txt`), mandatory `SHA256SUMS.txt` verification on network installs, bundle integrity verification before Keychain re-signing, and automatic backup restoration + relaunch on failure.
+  - Moved Windows WinHTTP update checks off the UI/hook thread (`OpenKeyManager.cpp`), enforced mandatory native `ARM64`, `x64`, and `x86` PE headers in CI, and updated `scripts/publish-public-release.sh` to upload and verify all 3 release assets before updating `version.json`.
+
 ## Version 3.2.3 (2026-11-27) — SHA-256 Verified In-App Auto-Update, Windows DPI Font Fix & macOS DMG Auto-Replace
 - **Windows Dialog Overlap Fix (`AboutDialog.cpp`, `MainControlDialog.cpp`, `OpenKey.rc`)**:
   - Replaced raw pixel `CreateFont(48, ...)` with DPI-scaled `CreateFontW(-MulDiv(18, dpiY, 72), ...)` (`Segoe UI Semibold`) and increased vertical spacing in `IDD_ABOUTBOX` and `IDD_DIALOG_TAB_INFO`, fixing clipped descenders (`g`, `p`, `y`) in `"Hugo Open Key"`.

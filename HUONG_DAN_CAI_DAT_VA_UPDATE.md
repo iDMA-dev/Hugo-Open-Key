@@ -11,7 +11,7 @@ Tài liệu này hướng dẫn chi tiết cách **cài đặt mới**, **kiểm
 
 ### 1.1. Cài đặt lần đầu trên Windows
 Bạn chỉ cần tải **đúng 1 tệp duy nhất**:
-- **`HugoOpenKey-<phiên_bản>-Windows-Setup.exe`** *(ví dụ: `HugoOpenKey-3.2.1-Windows-Setup.exe`)*
+- **`HugoOpenKey-<phiên_bản>-Windows-Setup.exe`** *(ví dụ: `HugoOpenKey-3.2.4-Windows-Setup.exe`)*
 
 **Các bước thực hiện:**
 1. Nhấp đúp vào tệp `HugoOpenKey-...-Windows-Setup.exe`.
@@ -51,9 +51,9 @@ Cách nhanh nhất để **cài mới** hoặc **update lên bản mới nhất*
    curl -fsSL https://raw.githubusercontent.com/iDMA-dev/Hugo-Open-Key/main/scripts/install-macos.sh | bash
    ```
 3. Script sẽ tự động:
-   - Tải bản `.dmg` Universal mới nhất từ `https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest`.
-   - Đóng bản cũ, chép bản mới vào `/Applications/HugoOpenKey.app` (giữ nguyên mọi thiết lập & bảng gõ tắt của bạn).
-   - Tự động gỡ cờ quarantine (`xattr -cr`) và **tự động ký lại bằng chứng chỉ cố định trong Keychain** (nếu bạn đã bật tính năng giữ quyền vĩnh viễn) để bạn gõ Tiếng Việt ngay lập tức mà không cần vào lại Cài đặt!
+   - Tải bản `.dmg` Universal mới nhất kèm `SHA256SUMS.txt` từ `https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest` và kiểm tra mã băm SHA-256 trước khi cài đặt.
+   - Kiểm tra toàn vẹn gói mới, dừng bản cũ an toàn, chép bản mới vào `/Applications/HugoOpenKey.app` (giữ nguyên mọi thiết lập & bảng gõ tắt, tự khôi phục bản cũ nếu gặp sự cố).
+   - Nếu bạn đã bật tính năng **Giữ quyền vĩnh viễn khi cập nhật** trong Keychain, script sẽ ký lại gói đã xác minh nguồn gốc để bạn gõ Tiếng Việt ngay lập tức mà không cần cấp lại quyền Trợ năng!
 
 ---
 
