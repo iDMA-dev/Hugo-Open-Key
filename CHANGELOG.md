@@ -1,5 +1,13 @@
 # Hugo Open Key Changelog
 
+## Version 3.2.6 (2026-11-30) — 1-Click SHA-256 Verified In-App Auto-Update (macOS & Windows)
+- **macOS 1-Click Auto-Download, SHA-256 Verification & Permission-Preserving Upgrade (`OpenKeyManager.m`, `AppDelegate.m`)**:
+  - Replaced browser-only update redirection with 1-click **`Tải & Cài đặt ngay` (`Download & Install Now`)** featuring a live AppKit progress panel (`%`, `MB`, and `Cancel` button).
+  - Downloads `SHA256SUMS.txt` and `HugoOpenKey-<ver>-macOS-Universal.dmg` directly over `NSURLSession` HTTPS (TLS 1.2+), verifies cryptographic **SHA-256** (`CommonCrypto` `CC_SHA256`) in constant time before mounting, strips browser quarantine flags, mounts silently (`-nobrowse -readonly`), re-signs automatically with the user's `"Hugo Open Key Code Signing"` Keychain certificate (keeping Accessibility permission intact), swaps atomically with `.HugoOpenKey.backup.app` rollback safety, and relaunches automatically.
+- **Windows AV-Clean 1-Click Auto-Download, `BCrypt` SHA-256 Verification & Language-Preserving Upgrade (`OpenKeyHelper.cpp`, `OpenKeyManager.cpp`, `UpdateConfig.h`)**:
+  - Added a modern DPI-aware **Update & Live Progress Card Window** (`HugoOpenKeyModernUpdateWnd`) with smooth rounded GDI+ progress bar, bilingual `Tiếng Việt` / `English` prompts, and optional `Mở trang GitHub` fallback.
+  - Streams `HugoOpenKey-<ver>-Windows-Setup.exe.part` over native **`WinHTTP` HTTPS (TLS 1.2 / TLS 1.3)** directly into the user's official `Downloads` folder (zero `urlmon.dll` and zero `%TEMP%` `.exe` drops), verifies on-disk **SHA-256 via Windows CNG (`BCrypt`)** against `SHA256SUMS.txt` before renaming `.part` → `.exe`, and launches the installer with `/SILENT /CLOSEAPPLICATIONS /LANG=vietnamese|english` (preserving the user's selected interface language and upgrading cleanly via Windows Restart Manager).
+
 ## Version 3.2.5 (2026-11-30) — Bilingual VI/EN Live UI, Zero-Lag macOS Accessibility & Persistent Keychain Signing, Unified Tray Menus & Macro Profile v1
 - **Full Bilingual Vietnamese / English UI with Instant Live-Reload (`Localization.h`, `AppDelegate.m`, `MainControlDialog.cpp`, `HugoOpenKeySetup.iss`)**:
   - Added complete cross-platform bilingual localization (`Tiếng Việt` default + `English`) across **Bảng điều khiển / Control Panel**, **Thiết lập Gõ tắt / Macro Settings**, **Công cụ chuyển mã / Code Converter**, **Menu Bar / System Tray**, and alerts/tooltips with instant live-reload (no restart required).

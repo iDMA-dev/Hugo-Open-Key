@@ -11,7 +11,7 @@ Tài liệu này hướng dẫn chi tiết cách **cài đặt mới**, **kiểm
 
 ### 1.1. Cài đặt lần đầu trên Windows
 Bạn chỉ cần tải **đúng 1 tệp duy nhất**:
-- **`HugoOpenKey-<phiên_bản>-Windows-Setup.exe`** *(ví dụ: `HugoOpenKey-3.2.5-Windows-Setup.exe`)*
+- **`HugoOpenKey-<phiên_bản>-Windows-Setup.exe`** *(ví dụ: `HugoOpenKey-3.2.6-Windows-Setup.exe`)*
 
 **Các bước thực hiện:**
 1. Nhấp đúp vào tệp `HugoOpenKey-...-Windows-Setup.exe` và chọn ngôn ngữ cài đặt (**Tiếng Việt** hoặc **English**).
@@ -29,11 +29,11 @@ Bạn chỉ cần tải **đúng 1 tệp duy nhất**:
 
 ### 1.2. Cách cập nhật (Update) lên bản mới trên Windows
 
-#### Cách A — Kiểm tra trực tiếp từ trong ứng dụng
+#### Cách A — Tự động Tải & Cài đặt 1 chạm ngay trong ứng dụng *(Khuyên dùng)*
 1. Nhấp chuột phải vào biểu tượng **Hugo Open Key (`V` / `E`)** ở góc phải thanh Taskbar → chọn **Bảng điều khiển...**
 2. Mở tab **Hệ thống** *(hoặc tab **Giới thiệu**)* → bấm nút **`Kiểm tra bản mới...`**.
-3. Nếu có bản mới hơn trên `iDMA-dev/Hugo-Open-Key`, hộp thoại thông báo sẽ hiện lên → bấm **`Yes` (Có)** để mở trang tải chính thức trên trình duyệt.
-4. Tải tệp `HugoOpenKey-<phiên_bản_mới>-Windows-Setup.exe` về và **chạy đè trực tiếp** (không cần gỡ bản cũ!).
+3. Khi có bản mới trên `iDMA-dev/Hugo-Open-Key`, bấm ngay nút **`Tải & Cài đặt ngay`**:
+   - Ứng dụng tự động tải bộ cài chính thức về thư mục **`Downloads`**, đối chiếu mã băm bảo mật **SHA-256** khớp 100%, tự đóng bản cũ nhẹ nhàng, giữ nguyên ngôn ngữ giao diện & toàn bộ bảng gõ tắt, nâng cấp và mở lại bản mới ngay!
 
 #### Cách B — Chạy đè trực tiếp tệp `Setup.exe` mới
 - Khi chạy tệp `Setup.exe` mới, trình cài đặt sử dụng **Windows Restart Manager** tự động đóng nhẹ nhàng phiên bản cũ đang chạy, giữ nguyên toàn bộ cấu hình phím tắt & bảng gõ tắt (Macro) của bạn, cập nhật lên bản mới và mở lại ngay.

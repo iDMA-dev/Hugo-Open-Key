@@ -7,9 +7,9 @@
 - **Tự động xóa bộ đệm RAM (`vKeyFree` / `startNewSession`):** Toàn bộ bộ đệm từ đang gõ (`TypingWord`, `KeyStates`, `_typingStates`) được ghi đè bằng `0` (`secureZeroMemoryPortable`) ngay khi kết thúc từ, chuyển ứng dụng, bấm chuột hoặc thoát chương trình.
 - **Kiểm tra phiên bản an toàn ngoài luồng giao diện:**
   - Tác vụ kiểm tra bản mới chỉ đọc tệp JSON tĩnh `version.json` tại kho công khai `https://raw.githubusercontent.com/iDMA-dev/Hugo-Open-Key/main/version.json` qua **HTTPS TLS 1.2 / TLS 1.3** hoàn toàn trong bộ nhớ RAM (giới hạn tối đa 64 KB, kiểm tra nghiêm ngặt định dạng `major.minor.patch`, hợp nhất các yêu cầu đồng thời ngoài luồng UI).
-  - Ứng dụng **không tự động tải ngầm hoặc tự chạy tệp cài đặt chưa xác minh chữ ký nhà phát hành**; khi có bản mới, ứng dụng chỉ điều hướng trình duyệt tới trang phát hành chính thức (`https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest`) để người dùng chủ động tải và kiểm tra.
+  - **Cập nhật tự động 1 chạm có xác minh mật mã SHA-256 (`v3.2.6+`):** Khi người dùng chủ động bấm **`Tải & Cài đặt ngay`**, ứng dụng tải tệp `SHA256SUMS.txt` và bộ cài đặt chính thức qua **HTTPS TLS 1.2 / TLS 1.3** (`WinHTTP` vào thư mục `Downloads` dưới dạng `.part` trên Windows, `NSURLSession` trên macOS) và bắt buộc đối chiếu khớp mã băm **SHA-256** theo thời gian hằng (`BCrypt` trên Windows, `CommonCrypto` trên macOS) trước khi cho phép gắn/chạy bộ cài; nếu mã băm sai lệch dù chỉ 1 bit, tệp tải về sẽ bị xoá ngay lập tức.
 
-## 2. Các lớp bảo vệ phần mềm & Cài đặt An toàn (`v3.2.0` → `v3.2.4`)
+## 2. Các lớp bảo vệ phần mềm & Cài đặt An toàn (`v3.2.0` → `v3.2.6`)
 - **Windows (`x64` / `ARM64` / `x86` native):**
   - Bật **Control Flow Guard (`/guard:cf`)**, **Hardware-enforced Stack Protection (`/CETCOMPAT` Shadow Stack)**, **High-Entropy 64-bit ASLR (`/DYNAMICBASE /HIGHENTROPYVA`)** và **DEP (`/NXCOMPAT`)**.
   - Thay thế hoàn toàn `URLDownloadToFile` (`urlmon.dll`), `WinExec("schtasks ...")` và `wsprintf` bằng **WinHTTP HTTPS TLS 1.2+**, đường dẫn khởi động Registry có ngoặc kép chống CWE-428, và hàm chuỗi kiểm tra biên `swprintf_s`.

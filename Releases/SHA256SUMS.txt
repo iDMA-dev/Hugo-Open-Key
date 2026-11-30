@@ -1,2 +1,2 @@
-03bbe0e24f2a9023199b64d6476f9e96c90b23c8c49a948d8a9fdbb468f742fa  HugoOpenKey-3.2.5-macOS-Universal.dmg
-9be5585be0fed3df4b0ad39344ac7c55739991abd7d7d30e8086b2d8f1ff75bf  HugoOpenKey-3.2.5-Windows-Setup.exe
+c60655b8262c157a94d79efcfbd5a00ed04c263eafcea6805abbed0d0824a534  HugoOpenKey-3.2.6-macOS-Universal.dmg
+b0b2bcfcfce5094325fb135be507589caf83c45fa3cc411403a41fb5357366cf  HugoOpenKey-3.2.6-Windows-Setup.exe
