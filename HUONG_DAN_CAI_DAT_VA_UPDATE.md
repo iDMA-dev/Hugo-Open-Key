@@ -11,10 +11,10 @@ Tài liệu này hướng dẫn chi tiết cách **cài đặt mới**, **kiểm
 
 ### 1.1. Cài đặt lần đầu trên Windows
 Bạn chỉ cần tải **đúng 1 tệp duy nhất**:
-- **`HugoOpenKey-<phiên_bản>-Windows-Setup.exe`** *(ví dụ: `HugoOpenKey-3.2.4-Windows-Setup.exe`)*
+- **`HugoOpenKey-<phiên_bản>-Windows-Setup.exe`** *(ví dụ: `HugoOpenKey-3.2.5-Windows-Setup.exe`)*
 
 **Các bước thực hiện:**
-1. Nhấp đúp vào tệp `HugoOpenKey-...-Windows-Setup.exe`.
+1. Nhấp đúp vào tệp `HugoOpenKey-...-Windows-Setup.exe` và chọn ngôn ngữ cài đặt (**Tiếng Việt** hoặc **English**).
 2. *(Nếu xuất hiện màn hình xanh "Windows protected your PC" của Microsoft SmartScreen)*:
    - Nhấp vào dòng chữ **`More info`** *(Thông tin thêm)*.
    - Bấm nút **`Run anyway`** *(Vẫn chạy)*.
@@ -85,16 +85,19 @@ Mặc định trên macOS, các ứng dụng miễn phí chưa đóng phí Apple
 
 ### Câu 1: Trên macOS, biểu tượng trên thanh menu hiện chữ `V !` (có dấu chấm than) và không bỏ dấu được?
 Bấm trực tiếp vào biểu tượng **`V !`** trên thanh menu để xem nguyên nhân chính xác ở dòng đầu tiên:
-- **Trường hợp 1 — `⚠️ Chưa có quyền Trợ năng`:**
-  - Bấm ngay dòng **`🔄 Làm mới & Mở Cài đặt (1 chạm)`** trong menu → ứng dụng sẽ tự làm sạch bộ nhớ quyền cũ của macOS, tự thêm lại **Hugo Open Key** vào danh sách Cài đặt để bạn gạt nút **ON** là gõ được ngay.
+- **Trường hợp 1 — `⚠️ Chưa có quyền Trợ năng — Bấm để mở Cài đặt...`:**
+  - Bấm ngay dòng cảnh báo ở đầu menu → ứng dụng sẽ tự làm sạch bộ nhớ quyền cũ của macOS, tự thêm lại **Hugo Open Key** vào danh sách Cài đặt để bạn gạt nút **ON** là gõ được ngay.
 - **Trường hợp 2 — `⚠️ Đang bị chặn bởi Secure Input (...)`:**
   - Một ứng dụng quản lý mật khẩu (như *Bitwarden*, *1Password*, cửa sổ nhập mật khẩu trình duyệt hoặc Terminal bật *Secure Keyboard Entry*) đang khóa bàn phím toàn hệ thống của macOS.
   - Cách xử lý: Đóng hoặc khóa (Lock) ứng dụng đang giữ Secure Input, hoặc nhấn **`⌃ + ⌘ + Q` (Lock Screen)** rồi mở khóa lại bằng Touch ID — biểu tượng sẽ tự động trở lại chữ **`V`** bình thường ngay lập tức!
 
-### Câu 2: Làm sao để gõ Tiếng Việt trong các phần mềm chạy quyền Admin / Game trên Windows?
-- Mở **Bảng điều khiển → Hệ thống** → tích chọn **`Chạy với quyền Admin`** → khởi động lại Hugo Open Key.
+### Câu 2: Làm sao để đổi ngôn ngữ giao diện sang Tiếng Anh (English)?
+- Nhấp vào biểu tượng **`V` / `E`** trên thanh Menu Bar (macOS) hoặc khay hệ thống System Tray (Windows) → trỏ vào **`🌐 Ngôn ngữ / Language`** → chọn **`English`** *(hoặc bấm nút **`🌐 [ Tiếng Việt | English ]`** ở góc dưới bên trái cửa sổ **Bảng điều khiển**)*. Toàn bộ giao diện sẽ đổi ngôn ngữ ngay lập tức mà không cần khởi động lại ứng dụng!
 
-### Câu 3: Làm sao kiểm tra tệp tải về là bản gốc an toàn 100%?
+### Câu 3: Làm sao để gõ Tiếng Việt trong các phần mềm chạy quyền Admin / Game trên Windows?
+- Mở **Bảng điều khiển → Hệ thống** → tích chọn **`Chạy với quyền Quản trị viên (Admin)`** → khởi động lại Hugo Open Key.
+
+### Câu 4: Làm sao kiểm tra tệp tải về là bản gốc an toàn 100%?
 So sánh mã băm SHA-256 của tệp vừa tải với tệp `SHA256SUMS.txt` đính kèm trên trang Release:
 - **Trên macOS:**
   ```bash

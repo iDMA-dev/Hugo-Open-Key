@@ -2,9 +2,16 @@
 set -euo pipefail
 
 # ==============================================================================
-# Hugo Open Key — Safe Transactional macOS Installer with Mandatory SHA-256,
-# Bundle Integrity/Origin Check Before Re-Sign, Exact Path+Version Readiness
-# Verification & Guaranteed Rollback
+# Hugo Open Key — Safe Transactional macOS Installer & Recovery Tool
+# Guarantees:
+# 1. Pre-flight disk, write-permission, SHA-256, Universal & codesign verification
+#    BEFORE stopping the running IME.
+# 2. Distinguishes startup states: active | waiting_permission | init_failed.
+# 3. Deletes backup ONLY AFTER exact PID + canonical path + version reaches
+#    status=active (CGEventTap initialized and ready to type).
+# 4. Preserves backup & recoverability (--rollback / Menu Bar) if user waits
+#    long, denies permission, cancels, or new app exits early.
+# 5. Reports old version restored ONLY AFTER old bundle is confirmed reopened.
 # ==============================================================================
 
 REPO="${REPO:-iDMA-dev/Hugo-Open-Key}"
@@ -14,16 +21,33 @@ BUNDLE_ID="com.hugo.openkey"
 MIN_FREE_KB="${MIN_FREE_KB:-61440}" # 60 MB minimum free disk space
 SKIP_LAUNCH="${SKIP_LAUNCH:-0}"
 READY_STATE_FILE="${HUGO_OPENKEY_READY_STATE_FILE:-${HOME}/Library/Application Support/HugoOpenKey/ready-state.txt}"
+STARTUP_TICKS="${HUGO_STARTUP_TICKS:-50}"           # 50 * 0.2s = 10s initial launch window
+PERMISSION_WAIT_TICKS="${HUGO_PERMISSION_WAIT_TICKS:-300}" # 300 * 0.2s = 60s permission wait window
+
+ROLLBACK_MODE=0
+if [[ "${1:-}" == "--rollback" ]] || [[ "${1:-}" == "--restore-backup" ]]; then
+  ROLLBACK_MODE=1
+elif [[ $# -gt 0 ]]; then
+  echo "Cách dùng: $0 [--rollback]" >&2
+  exit 1
+fi
 
 TMP_DIR="$(mktemp -d /tmp/hugo-openkey-install.XXXXXX)"
 MOUNT_POINT="${TMP_DIR}/mnt"
 STAGE_APP=""
 BACKUP_APP=""
+BACKUP_META=""
+ROLLBACK_LOCK=""
 DEST_APP=""
 DEST_REAL=""
 WAS_RUNNING=0
+HAD_OLD_BACKUP=0
+OLD_SHORT_VER=""
+OLD_BUILD_VER=""
 STOPPED_OLD_APP=0
 SWAP_COMMITTED=0
+PRESERVE_BACKUP_ON_EXIT=0
+ROLLBACK_EXECUTED=0
 ORIGIN_VERIFIED=0
 
 list_bundle_pids() {
@@ -46,45 +70,186 @@ list_bundle_pids() {
   '
 }
 
-reopen_previous_bundle() {
-  local app_path="$1"
-  rm -f "${READY_STATE_FILE}" 2>/dev/null || true
-  if [[ -n "${HUGO_OPENKEY_READY_STATE_FILE:-}" ]]; then
-    /usr/bin/open --env "HUGO_OPENKEY_READY_STATE_FILE=${READY_STATE_FILE}" -n "${app_path}" 2>/dev/null || true
-  else
-    /usr/bin/open "${app_path}" 2>/dev/null || true
+inspect_bundle_readiness() {
+  local target_real="$1"
+  local target_short="$2"
+  local target_build="$3"
+  local target_exec="${target_real}/Contents/MacOS/HugoOpenKey"
+
+  if [[ ! -f "${READY_STATE_FILE}" ]]; then
+    echo "unmatched:"
+    return 0
   fi
-  for _ in $(seq 1 15); do
-    [[ -n "$(list_bundle_pids "${app_path}")" ]] && break
-    sleep 0.15
+
+  local r_pid r_status r_path r_short r_build proc_comm
+  r_pid="$(sed -n 's/^pid=//p' "${READY_STATE_FILE}" | head -n 1)"
+  r_status="$(sed -n 's/^status=//p' "${READY_STATE_FILE}" | head -n 1)"
+  r_path="$(sed -n 's/^bundle_path=//p' "${READY_STATE_FILE}" | head -n 1)"
+  r_short="$(sed -n 's/^short_version=//p' "${READY_STATE_FILE}" | head -n 1)"
+  r_build="$(sed -n 's/^bundle_version=//p' "${READY_STATE_FILE}" | head -n 1)"
+
+  if [[ ! "${r_pid}" =~ ^[0-9]+$ ]] || \
+     [[ "${r_path}" != "${target_real}" ]] || \
+     [[ "${r_short}" != "${target_short}" ]] || \
+     [[ "${r_build}" != "${target_build}" ]]; then
+    echo "unmatched:"
+    return 0
+  fi
+
+  if ! kill -0 "${r_pid}" 2>/dev/null; then
+    echo "unmatched:"
+    return 0
+  fi
+
+  proc_comm="$(/bin/ps -ww -p "${r_pid}" -o comm= 2>/dev/null || true)"
+  if [[ "${proc_comm}" != "${target_exec}" ]]; then
+    echo "unmatched:"
+    return 0
+  fi
+
+  if [[ -z "${r_status}" ]]; then
+    r_status="legacy_ready"
+  fi
+  echo "${r_status}:${r_pid}"
+}
+
+reopen_and_verify_previous_bundle() {
+  local app_path="$1"
+  local exp_old_short="$2"
+  local exp_old_build="$3"
+
+  if [[ ! -d "${app_path}" ]]; then
+    return 1
+  fi
+  local canon_app
+  canon_app="$(cd "${app_path}" 2>/dev/null && pwd -P || true)"
+  if [[ -z "${canon_app}" ]]; then
+    return 1
+  fi
+
+  if [[ -z "${exp_old_short}" ]]; then
+    exp_old_short="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${canon_app}/Contents/Info.plist" 2>/dev/null || true)"
+  fi
+  if [[ -z "${exp_old_build}" ]]; then
+    exp_old_build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "${canon_app}/Contents/Info.plist" 2>/dev/null || true)"
+  fi
+
+  rm -f "${READY_STATE_FILE}" 2>/dev/null || true
+  local open_ok=0
+  if [[ -n "${HUGO_OPENKEY_READY_STATE_FILE:-}" ]]; then
+    /usr/bin/open --env "HUGO_OPENKEY_READY_STATE_FILE=${READY_STATE_FILE}" -n "${canon_app}" 2>/dev/null && open_ok=1 || open_ok=0
+  else
+    /usr/bin/open -n "${canon_app}" 2>/dev/null && open_ok=1 || open_ok=0
+  fi
+  if [[ "${open_ok}" -ne 1 ]]; then
+    return 1
+  fi
+
+  local res st rpid res2
+  for _ in $(seq 1 40); do
+    sleep 0.2
+    res="$(inspect_bundle_readiness "${canon_app}" "${exp_old_short}" "${exp_old_build}")"
+    st="${res%%:*}"
+    rpid="${res#*:}"
+    if [[ "${st}" == "active" ]] || [[ "${st}" == "legacy_ready" ]]; then
+      sleep 0.4
+      res2="$(inspect_bundle_readiness "${canon_app}" "${exp_old_short}" "${exp_old_build}")"
+      if [[ "${res2%%:*}" == "${st}" ]] && [[ "${res2#*:}" == "${rpid}" ]]; then
+        return 0
+      fi
+    elif [[ "${st}" == "init_failed" ]]; then
+      return 1
+    fi
   done
+
+  return 1
+}
+
+perform_verified_rollback() {
+  local reason_label="${1:-}"
+  local force_reopen="${2:-0}"
+
+  if [[ "${ROLLBACK_EXECUTED}" -eq 1 ]]; then
+    return 0
+  fi
+  ROLLBACK_EXECUTED=1
+
+  if [[ -n "${ROLLBACK_LOCK}" ]]; then
+    mkdir "${ROLLBACK_LOCK}" 2>/dev/null || true
+  fi
+
+  if [[ -n "${STAGE_APP}" ]] && [[ -e "${STAGE_APP}" ]]; then
+    rm -rf "${STAGE_APP}" 2>/dev/null || true
+  fi
+
+  local rollback_rc=0
+  if [[ -n "${BACKUP_APP}" ]] && [[ -d "${BACKUP_APP}" ]]; then
+    if [[ -n "${reason_label}" ]]; then
+      echo "==> ${reason_label}" >&2
+    fi
+    echo "==> Đang khôi phục phiên bản cũ từ bản sao lưu an toàn..." >&2
+    if [[ -n "${DEST_APP}" ]] && [[ -d "${DEST_APP}" ]]; then
+      for p in $(list_bundle_pids "${DEST_APP}"); do
+        kill -TERM "${p}" 2>/dev/null || true
+      done
+      for _ in $(seq 1 20); do
+        [[ -z "$(list_bundle_pids "${DEST_APP}")" ]] && break
+        sleep 0.1
+      done
+      rm -rf "${DEST_APP}" 2>/dev/null || true
+    fi
+
+    if ! mv "${BACKUP_APP}" "${DEST_APP}"; then
+      echo "LỖI KHÔI PHỤC: Không thể di chuyển bản sao lưu ${BACKUP_APP} về ${DEST_APP} (bản sao lưu vẫn được giữ nguyên)." >&2
+      [[ -n "${ROLLBACK_LOCK}" ]] && rmdir "${ROLLBACK_LOCK}" 2>/dev/null || true
+      return 1
+    fi
+
+    local restored_real
+    restored_real="$(cd "${DEST_APP}" 2>/dev/null && pwd -P || echo "${DEST_APP}")"
+    if [[ "${SKIP_LAUNCH}" -eq 0 ]] && { [[ "${WAS_RUNNING}" -eq 1 ]] || [[ "${force_reopen}" -eq 1 ]]; }; then
+      if reopen_and_verify_previous_bundle "${DEST_APP}" "${OLD_SHORT_VER}" "${OLD_BUILD_VER}"; then
+        rm -f "${BACKUP_META}" 2>/dev/null || true
+        echo "==> Đã khôi phục và mở lại phiên bản cũ thành công: ${restored_real} v${OLD_SHORT_VER} (build ${OLD_BUILD_VER})." >&2
+        rollback_rc=0
+      else
+        echo "LỖI KHÔI PHỤC: Đã trả gói phiên bản cũ về ${restored_real} nhưng KHÔNG thể mở lại phiên bản cũ thành công. Vui lòng kiểm tra và mở lại thủ công." >&2
+        rollback_rc=1
+      fi
+    else
+      rm -f "${BACKUP_META}" 2>/dev/null || true
+      echo "==> Đã hoàn tác tệp gói ứng dụng cũ tại ${restored_real} (chưa mở lại tự động)." >&2
+      rollback_rc=0
+    fi
+  elif [[ "${STOPPED_OLD_APP}" -eq 1 ]] && [[ -n "${DEST_APP}" ]] && [[ -d "${DEST_APP}" ]]; then
+    if [[ "${WAS_RUNNING}" -eq 1 ]] && [[ "${SKIP_LAUNCH}" -eq 0 ]]; then
+      if reopen_and_verify_previous_bundle "${DEST_APP}" "${OLD_SHORT_VER}" "${OLD_BUILD_VER}"; then
+        echo "==> Đã khôi phục và mở lại phiên bản cũ thành công sau khi nâng cấp bị huỷ." >&2
+        rollback_rc=0
+      else
+        echo "LỖI KHÔI PHỤC: Không thể mở lại phiên bản cũ tại ${DEST_APP} sau khi nâng cấp bị gián đoạn." >&2
+        rollback_rc=1
+      fi
+    fi
+  fi
+
+  [[ -n "${ROLLBACK_LOCK}" ]] && rmdir "${ROLLBACK_LOCK}" 2>/dev/null || true
+  return "${rollback_rc}"
 }
 
 rollback_if_needed() {
-  if [[ "${SWAP_COMMITTED}" -eq 0 ]]; then
-    if [[ -n "${STAGE_APP}" ]] && [[ -e "${STAGE_APP}" ]]; then
-      rm -rf "${STAGE_APP}" 2>/dev/null || true
-    fi
-    if [[ -n "${BACKUP_APP}" ]] && [[ -d "${BACKUP_APP}" ]]; then
-      echo "==> Đang khôi phục phiên bản cũ từ bản sao lưu an toàn..." >&2
-      if [[ -n "${DEST_APP}" ]] && [[ -d "${DEST_APP}" ]]; then
-        for p in $(list_bundle_pids "${DEST_APP}"); do
-          kill -TERM "${p}" 2>/dev/null || true
-        done
-        rm -rf "${DEST_APP}" 2>/dev/null || true
-      fi
-      mv "${BACKUP_APP}" "${DEST_APP}"
-      if [[ "${WAS_RUNNING}" -eq 1 ]] && [[ "${SKIP_LAUNCH}" -eq 0 ]]; then
-        echo "==> Mở lại phiên bản cũ để khôi phục bộ gõ..." >&2
-        reopen_previous_bundle "${DEST_APP}"
-      fi
-    elif [[ "${STOPPED_OLD_APP}" -eq 1 ]] && [[ -n "${DEST_APP}" ]] && [[ -d "${DEST_APP}" ]]; then
-      if [[ "${WAS_RUNNING}" -eq 1 ]] && [[ "${SKIP_LAUNCH}" -eq 0 ]]; then
-        echo "==> Mở lại phiên bản cũ sau khi thao tác nâng cấp bị gián đoạn..." >&2
-        reopen_previous_bundle "${DEST_APP}"
-      fi
-    fi
+  if [[ "${SWAP_COMMITTED}" -eq 0 ]] && [[ "${PRESERVE_BACKUP_ON_EXIT}" -eq 0 ]]; then
+    perform_verified_rollback "" 0 || true
+  elif [[ "${PRESERVE_BACKUP_ON_EXIT}" -eq 1 ]] && [[ -n "${STAGE_APP}" ]] && [[ -e "${STAGE_APP}" ]]; then
+    rm -rf "${STAGE_APP}" 2>/dev/null || true
   fi
+}
+
+on_interrupt_signal() {
+  PRESERVE_BACKUP_ON_EXIT=0
+  echo "" >&2
+  echo "LỖI: Thao tác cài đặt đã bị huỷ bởi người dùng — thực hiện khôi phục phiên bản cũ..." >&2
+  exit 130
 }
 
 cleanup() {
@@ -95,6 +260,7 @@ cleanup() {
   rm -rf "${TMP_DIR}" 2>/dev/null || true
 }
 trap cleanup EXIT
+trap on_interrupt_signal INT TERM
 
 verify_sha256_against_file() {
   local dmg_path="$1"
@@ -119,7 +285,7 @@ verify_sha256_against_file() {
   fi
 }
 
-# 1. Resolve destination directory and check write permission + free disk space BEFORE touching running app
+# 1. Resolve destination directory and check write permission
 if [[ -n "${DEST_DIR:-}" ]]; then
   if [[ ! -d "${DEST_DIR}" ]] || [[ ! -w "${DEST_DIR}" ]]; then
     echo "LỖI: Không có quyền ghi vào thư mục cài đặt: ${DEST_DIR}. Phiên bản hiện tại được giữ nguyên." >&2
@@ -136,16 +302,40 @@ else
   fi
 fi
 
-FREE_KB="$(df -Pk "${DEST_DIR}" | awk 'NR==2 {print $4}')"
-if [[ -n "${FREE_KB}" ]] && [[ "${FREE_KB}" -lt "${MIN_FREE_KB}" ]]; then
-  echo "LỖI: Không đủ dung lượng trống tại ${DEST_DIR} (còn ${FREE_KB} KB, cần tối thiểu ${MIN_FREE_KB} KB)." >&2
-  exit 1
-fi
-
 DEST_DIR_REAL="$(cd "${DEST_DIR}" && pwd -P)"
 DEST_APP="${DEST_DIR_REAL}/${APP_NAME}"
 STAGE_APP="${DEST_DIR_REAL}/.HugoOpenKey.stage.$$.app"
-BACKUP_APP="${DEST_DIR_REAL}/.HugoOpenKey.backup.$$.app"
+BACKUP_APP="${DEST_DIR_REAL}/.HugoOpenKey.backup.app"
+BACKUP_META="${DEST_DIR_REAL}/.HugoOpenKey.backup.meta"
+ROLLBACK_LOCK="${DEST_DIR_REAL}/.HugoOpenKey.rollback.lock"
+
+# Explicit --rollback mode: restore preserved backup and report restored ONLY if reopen succeeds
+if [[ "${ROLLBACK_MODE}" -eq 1 ]]; then
+  SWAP_COMMITTED=1 # Disable auto-trap rollback; we run explicit rollback below
+  if [[ ! -d "${BACKUP_APP}" ]]; then
+    echo "LỖI: Không tìm thấy bản sao lưu chờ khôi phục tại: ${BACKUP_APP}" >&2
+    exit 1
+  fi
+  BACKUP_BID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "${BACKUP_APP}/Contents/Info.plist" 2>/dev/null || true)"
+  OLD_SHORT_VER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${BACKUP_APP}/Contents/Info.plist" 2>/dev/null || true)"
+  OLD_BUILD_VER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "${BACKUP_APP}/Contents/Info.plist" 2>/dev/null || true)"
+  if [[ "${BACKUP_BID}" != "${BUNDLE_ID}" ]] || [[ -z "${OLD_SHORT_VER}" ]]; then
+    echo "LỖI: Gói sao lưu tại ${BACKUP_APP} không hợp lệ (${BACKUP_BID})." >&2
+    exit 1
+  fi
+  WAS_RUNNING=1
+  if perform_verified_rollback "Khôi phục theo yêu cầu người dùng (--rollback)..." 1; then
+    exit 0
+  else
+    exit 1
+  fi
+fi
+
+FREE_KB="$(df -Pk "${DEST_DIR_REAL}" | awk 'NR==2 {print $4}')"
+if [[ -n "${FREE_KB}" ]] && [[ "${FREE_KB}" -lt "${MIN_FREE_KB}" ]]; then
+  echo "LỖI: Không đủ dung lượng trống tại ${DEST_DIR_REAL} (còn ${FREE_KB} KB, cần tối thiểu ${MIN_FREE_KB} KB)." >&2
+  exit 1
+fi
 
 # 2. Obtain DMG & strictly verify SHA-256 checksum BEFORE touching running app
 DMG_FILE="${TMP_DIR}/HugoOpenKey.dmg"
@@ -208,7 +398,7 @@ if [[ ! -d "${SRC_APP}" ]]; then
   exit 1
 fi
 
-rm -rf "${STAGE_APP}" "${BACKUP_APP}"
+rm -rf "${STAGE_APP}"
 ditto "${SRC_APP}" "${STAGE_APP}"
 hdiutil detach "${MOUNT_POINT}" -quiet 2>/dev/null || true
 rmdir "${MOUNT_POINT}" 2>/dev/null || true
@@ -259,7 +449,25 @@ if [[ -n "${PERSISTENT_SHA1}" ]]; then
   fi
 fi
 
-# 4. Stop ONLY the existing HugoOpenKey instance at DEST_APP and verify it actually exited
+# 4. Inspect any existing uncommitted backup BEFORE stopping current DEST_APP
+if [[ -d "${BACKUP_APP}" ]]; then
+  EXISTING_BACKUP_BID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "${BACKUP_APP}/Contents/Info.plist" 2>/dev/null || true)"
+  if [[ "${EXISTING_BACKUP_BID}" == "${BUNDLE_ID}" ]]; then
+    HAD_OLD_BACKUP=1
+    OLD_SHORT_VER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${BACKUP_APP}/Contents/Info.plist" 2>/dev/null || true)"
+    OLD_BUILD_VER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "${BACKUP_APP}/Contents/Info.plist" 2>/dev/null || true)"
+    if [[ -f "${BACKUP_META}" ]] && grep -q '^was_running=1$' "${BACKUP_META}" 2>/dev/null; then
+      WAS_RUNNING=1
+    fi
+  else
+    rm -rf "${BACKUP_APP}" 2>/dev/null || true
+  fi
+elif [[ -d "${DEST_APP}" ]]; then
+  OLD_SHORT_VER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${DEST_APP}/Contents/Info.plist" 2>/dev/null || true)"
+  OLD_BUILD_VER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "${DEST_APP}/Contents/Info.plist" 2>/dev/null || true)"
+fi
+
+# 5. Stop ONLY the existing HugoOpenKey instance at DEST_APP (never touch processes from other paths)
 OLD_PIDS="$(list_bundle_pids "${DEST_APP}")"
 if [[ -n "${OLD_PIDS}" ]]; then
   WAS_RUNNING=1
@@ -274,22 +482,26 @@ if [[ -n "${OLD_PIDS}" ]]; then
   done
   REMAINING="$(list_bundle_pids "${DEST_APP}")"
   if [[ -n "${REMAINING}" ]]; then
-    echo "LỖI: Phiên bản Hugo Open Key đang chạy (PID: ${REMAINING}) chưa thể dừng an toàn — huỷ nâng cấp." >&2
+    echo "LỖI: Phiên bản Hugo Open Key đang chạy tại ${DEST_APP} (PID: ${REMAINING}) chưa thể dừng an toàn — huỷ nâng cấp." >&2
     STOPPED_OLD_APP=0
     exit 1
   fi
 fi
 
-# 5. Transactional swap with fault-tolerant rollback & exact bundle+version readiness verification
-if [[ -d "${DEST_APP}" ]]; then
+# 6. Transactional swap: preserve working backup until new bundle reaches status=active
+if [[ "${HAD_OLD_BACKUP}" -eq 1 ]]; then
+  echo "==> Giữ nguyên bản sao lưu phiên bản cũ chưa hoàn tất trước đó (v${OLD_SHORT_VER}) tại ${BACKUP_APP}..."
+  rm -rf "${DEST_APP}"
+elif [[ -d "${DEST_APP}" ]]; then
   if [[ "${HUGO_INSTALL_TEST_MODE:-0}" -eq 1 ]] && [[ "${HUGO_TEST_FAIL_STEP:-}" == "backup_mv" ]]; then
     echo "LỖI: Không thể đổi tên bản cũ sang bản sao lưu (mô phỏng lỗi backup_mv)." >&2
     exit 1
   fi
   if ! mv "${DEST_APP}" "${BACKUP_APP}"; then
-    echo "LỖI: Không thể sao lưu phiên bản cũ tại ${DEST_APP} — đang mở lại phiên bản cũ." >&2
+    echo "LỖI: Không thể sao lưu phiên bản cũ tại ${DEST_APP}." >&2
     exit 1
   fi
+  HAD_OLD_BACKUP=1
 fi
 
 if [[ "${HUGO_INSTALL_TEST_MODE:-0}" -eq 1 ]] && [[ "${HUGO_TEST_FAIL_STEP:-}" == "stage_mv" ]]; then
@@ -305,54 +517,148 @@ STAGE_APP=""
 DEST_REAL="$(cd "${DEST_APP}" && pwd -P)"
 DEST_EXEC_REAL="${DEST_REAL}/Contents/MacOS/HugoOpenKey"
 
-if [[ "${SKIP_LAUNCH}" -eq 0 ]]; then
-  rm -f "${READY_STATE_FILE}" 2>/dev/null || true
+if [[ "${HAD_OLD_BACKUP}" -eq 1 ]]; then
+  (
+    umask 077
+    printf 'dest_bundle=%s\nold_short_version=%s\nold_bundle_version=%s\nnew_short_version=%s\nnew_bundle_version=%s\nwas_running=%s\n' \
+      "${DEST_REAL}" "${OLD_SHORT_VER}" "${OLD_BUILD_VER}" "${EXPECTED_SHORT_VER}" "${EXPECTED_BUILD_VER}" "${WAS_RUNNING}" > "${BACKUP_META}"
+  )
+fi
 
-  if [[ -n "${HUGO_OPENKEY_READY_STATE_FILE:-}" ]]; then
-    LAUNCH_OK=0
-    /usr/bin/open --env "HUGO_OPENKEY_READY_STATE_FILE=${READY_STATE_FILE}" -n "${DEST_APP}" && LAUNCH_OK=1 || LAUNCH_OK=0
+if [[ "${SKIP_LAUNCH}" -eq 1 ]]; then
+  if [[ "${HAD_OLD_BACKUP}" -eq 1 ]]; then
+    PRESERVE_BACKUP_ON_EXIT=1
+    echo "==> Đã đặt gói mới tại ${DEST_REAL} (SKIP_LAUNCH=1). Bản sao lưu v${OLD_SHORT_VER} vẫn được giữ tại ${BACKUP_APP} cho đến khi bộ gõ mới khởi tạo thành công."
   else
-    LAUNCH_OK=0
-    /usr/bin/open -n "${DEST_APP}" && LAUNCH_OK=1 || LAUNCH_OK=0
+    SWAP_COMMITTED=1
+    echo "==> Đã cài đặt gói mới tại ${DEST_REAL} v${EXPECTED_SHORT_VER} (SKIP_LAUNCH=1)."
   fi
+  exit 0
+fi
 
-  if [[ "${LAUNCH_OK}" -ne 1 ]]; then
-    echo "LỖI: Không thể mở phiên bản mới (${DEST_APP}) — tự động khôi phục phiên bản cũ." >&2
+rm -f "${READY_STATE_FILE}" 2>/dev/null || true
+
+LAUNCH_OK=0
+if [[ -n "${HUGO_OPENKEY_READY_STATE_FILE:-}" ]]; then
+  /usr/bin/open --env "HUGO_OPENKEY_READY_STATE_FILE=${READY_STATE_FILE}" -n "${DEST_APP}" && LAUNCH_OK=1 || LAUNCH_OK=0
+else
+  /usr/bin/open -n "${DEST_APP}" && LAUNCH_OK=1 || LAUNCH_OK=0
+fi
+
+if [[ "${LAUNCH_OK}" -ne 1 ]]; then
+  echo "LỖI: Không thể mở phiên bản mới (${DEST_APP}) — tự động khôi phục phiên bản cũ." >&2
+  exit 1
+fi
+
+VERIFIED_PID=""
+IN_WAITING_PERMISSION=0
+SAW_NEW_PROCESS=0
+
+for _tick in $(seq 1 "${STARTUP_TICKS}"); do
+  sleep 0.2
+  STATE_INFO="$(inspect_bundle_readiness "${DEST_REAL}" "${EXPECTED_SHORT_VER}" "${EXPECTED_BUILD_VER}")"
+  CUR_STATE="${STATE_INFO%%:*}"
+  CUR_PID="${STATE_INFO#*:}"
+
+  if [[ "${CUR_STATE}" == "active" ]]; then
+    sleep 0.4
+    STATE_RECHECK="$(inspect_bundle_readiness "${DEST_REAL}" "${EXPECTED_SHORT_VER}" "${EXPECTED_BUILD_VER}")"
+    if [[ "${STATE_RECHECK%%:*}" == "active" ]] && [[ "${STATE_RECHECK#*:}" == "${CUR_PID}" ]]; then
+      VERIFIED_PID="${CUR_PID}"
+      break
+    fi
+  elif [[ "${CUR_STATE}" == "init_failed" ]]; then
+    echo "LỖI: Phiên bản mới (${EXPECTED_SHORT_VER}) khởi tạo bộ gõ thất bại (status=init_failed) — tự động khôi phục phiên bản cũ." >&2
     exit 1
+  elif [[ "${CUR_STATE}" == "waiting_permission" ]]; then
+    IN_WAITING_PERMISSION=1
+    break
+  elif [[ "${CUR_STATE}" == "relaunching_ax" ]]; then
+    continue
   fi
 
-  VERIFIED_PID=""
-  for _ in $(seq 1 30); do
+  LIVE_NEW_PIDS="$(list_bundle_pids "${DEST_APP}")"
+  if [[ -n "${LIVE_NEW_PIDS}" ]]; then
+    SAW_NEW_PROCESS=1
+  elif [[ "${SAW_NEW_PROCESS}" -eq 1 ]] || [[ "${_tick}" -ge 8 ]]; then
+    sleep 0.4
+    RETRY_INFO="$(inspect_bundle_readiness "${DEST_REAL}" "${EXPECTED_SHORT_VER}" "${EXPECTED_BUILD_VER}")"
+    RETRY_STATE="${RETRY_INFO%%:*}"
+    if [[ "${RETRY_STATE}" == "active" ]] || [[ "${RETRY_STATE}" == "waiting_permission" ]] || [[ "${RETRY_STATE}" == "relaunching_ax" ]]; then
+      continue
+    fi
+    if [[ -z "$(list_bundle_pids "${DEST_APP}")" ]]; then
+      echo "LỖI: Phiên bản mới tại ${DEST_REAL} đã thoát sớm trước khi bộ gõ hoạt động — tự động khôi phục phiên bản cũ." >&2
+      exit 1
+    fi
+  fi
+done
+
+if [[ -z "${VERIFIED_PID}" ]] && [[ "${IN_WAITING_PERMISSION}" -eq 1 ]]; then
+  echo "==> Hugo Open Key v${EXPECTED_SHORT_VER} đang chờ bạn cấp quyền Trợ năng (Accessibility) trong System Settings..." >&2
+  if [[ "${HAD_OLD_BACKUP}" -eq 1 ]]; then
+    echo "==> Bản sao lưu phiên bản cũ (v${OLD_SHORT_VER}) vẫn đang được giữ an toàn tại ${BACKUP_APP} cho đến khi bộ gõ mới thực sự hoạt động." >&2
+  fi
+
+  for _ptick in $(seq 1 "${PERMISSION_WAIT_TICKS}"); do
     sleep 0.2
-    if [[ -f "${READY_STATE_FILE}" ]]; then
-      R_PID="$(sed -n 's/^pid=//p' "${READY_STATE_FILE}" | head -n 1)"
-      R_PATH="$(sed -n 's/^bundle_path=//p' "${READY_STATE_FILE}" | head -n 1)"
-      R_SHORT="$(sed -n 's/^short_version=//p' "${READY_STATE_FILE}" | head -n 1)"
-      R_BUILD="$(sed -n 's/^bundle_version=//p' "${READY_STATE_FILE}" | head -n 1)"
-      if [[ "${R_PID}" =~ ^[0-9]+$ ]] && \
-         [[ "${R_PATH}" == "${DEST_REAL}" ]] && \
-         [[ "${R_SHORT}" == "${EXPECTED_SHORT_VER}" ]] && \
-         [[ "${R_BUILD}" == "${EXPECTED_BUILD_VER}" ]] && \
-         kill -0 "${R_PID}" 2>/dev/null; then
-        PROC_COMM="$(/bin/ps -ww -p "${R_PID}" -o comm= 2>/dev/null || true)"
-        if [[ "${PROC_COMM}" == "${DEST_EXEC_REAL}" ]]; then
-          sleep 0.4
-          if kill -0 "${R_PID}" 2>/dev/null && [[ -f "${READY_STATE_FILE}" ]]; then
-            VERIFIED_PID="${R_PID}"
-            break
-          fi
-        fi
+    STATE_INFO="$(inspect_bundle_readiness "${DEST_REAL}" "${EXPECTED_SHORT_VER}" "${EXPECTED_BUILD_VER}")"
+    CUR_STATE="${STATE_INFO%%:*}"
+    CUR_PID="${STATE_INFO#*:}"
+
+    if [[ "${CUR_STATE}" == "active" ]]; then
+      sleep 0.4
+      STATE_RECHECK="$(inspect_bundle_readiness "${DEST_REAL}" "${EXPECTED_SHORT_VER}" "${EXPECTED_BUILD_VER}")"
+      if [[ "${STATE_RECHECK%%:*}" == "active" ]] && [[ "${STATE_RECHECK#*:}" == "${CUR_PID}" ]]; then
+        VERIFIED_PID="${CUR_PID}"
+        break
+      fi
+    elif [[ "${CUR_STATE}" == "init_failed" ]]; then
+      echo "LỖI: Phiên bản mới khởi tạo bộ gõ thất bại sau khi kiểm tra quyền (status=init_failed) — tự động khôi phục phiên bản cũ." >&2
+      exit 1
+    fi
+
+    if [[ -z "$(list_bundle_pids "${DEST_APP}")" ]]; then
+      if [[ -d "${ROLLBACK_LOCK}" ]] || { [[ "${HAD_OLD_BACKUP}" -eq 1 ]] && [[ ! -d "${BACKUP_APP}" ]]; }; then
+        SWAP_COMMITTED=1
+        exit 0
+      fi
+      sleep 0.4
+      if [[ -d "${ROLLBACK_LOCK}" ]] || { [[ "${HAD_OLD_BACKUP}" -eq 1 ]] && [[ ! -d "${BACKUP_APP}" ]]; }; then
+        SWAP_COMMITTED=1
+        exit 0
+      fi
+      if [[ -z "$(list_bundle_pids "${DEST_APP}")" ]]; then
+        echo "LỖI: Phiên bản mới đã đóng khi chưa kích hoạt bộ gõ — tự động khôi phục phiên bản cũ." >&2
+        exit 1
       fi
     fi
   done
 
   if [[ -z "${VERIFIED_PID}" ]]; then
-    echo "LỖI: Phiên bản mới (${EXPECTED_SHORT_VER} build ${EXPECTED_BUILD_VER}) tại ${DEST_REAL} không hoàn tất khởi động sẵn sàng — tự động khôi phục phiên bản cũ." >&2
-    exit 1
+    if [[ "${HUGO_ROLLBACK_ON_PERMISSION_TIMEOUT:-0}" -eq 1 ]]; then
+      echo "LỖI: Hết thời gian chờ cấp quyền Trợ năng — tự động khôi phục phiên bản cũ." >&2
+      exit 1
+    fi
+
+    PRESERVE_BACKUP_ON_EXIT=1
+    echo "CẢNH BÁO: Hugo Open Key v${EXPECTED_SHORT_VER} vẫn đang chờ cấp quyền Trợ năng (bộ gõ chưa hoạt động)." >&2
+    if [[ "${HAD_OLD_BACKUP}" -eq 1 ]]; then
+      echo "  • Bản sao lưu phiên bản cũ (v${OLD_SHORT_VER}) ĐƯỢC GIỮ NGUYÊN tại: ${BACKUP_APP}" >&2
+      echo "  • Để khôi phục về phiên bản cũ bất cứ lúc nào: chọn '↩️ Khôi phục phiên bản cũ...' trên thanh Menu hoặc chạy:" >&2
+      echo "      DEST_DIR=\"${DEST_DIR_REAL}\" bash scripts/install-macos.sh --rollback" >&2
+      echo "  • Nếu bạn bật quyền Trợ năng thành công, bản sao lưu sẽ tự động được dọn sau khi bộ gõ hoạt động." >&2
+    fi
+    exit 75
   fi
 fi
 
+if [[ -z "${VERIFIED_PID}" ]]; then
+  echo "LỖI: Phiên bản mới (${EXPECTED_SHORT_VER} build ${EXPECTED_BUILD_VER}) tại ${DEST_REAL} không đạt trạng thái bộ gõ hoạt động (status=active) — tự động khôi phục phiên bản cũ." >&2
+  exit 1
+fi
+
 SWAP_COMMITTED=1
-rm -rf "${BACKUP_APP}" 2>/dev/null || true
-echo "==> Đã cài đặt & xác minh khởi chạy thành công: ${DEST_REAL} v${EXPECTED_SHORT_VER} (build ${EXPECTED_BUILD_VER}, kiến trúc: ${ARCHS})"
-echo "==> Thiết lập & bảng gõ tắt cũ được giữ nguyên. Hãy bật quyền Trợ năng nếu macOS yêu cầu."
+rm -rf "${BACKUP_APP}" "${BACKUP_META}" 2>/dev/null || true
+echo "==> Đã cài đặt & xác minh bộ gõ hoạt động thành công (status=active, PID ${VERIFIED_PID}): ${DEST_REAL} v${EXPECTED_SHORT_VER} (build ${EXPECTED_BUILD_VER}, kiến trúc: ${ARCHS})"
+echo "==> Thiết lập & bảng gõ tắt cũ được giữ nguyên."
