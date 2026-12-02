@@ -1,5 +1,15 @@
 # Hugo Open Key Changelog
 
+## Version 3.2.7 (2026-12-02) — Real-Time Mac ↔ Windows Cloud Macro Sync, macOS Secure Input Clean Recovery & Hardened In-App Update
+- **Real-Time Mac ↔ Windows Cloud Macro Sync via Google Drive / OneDrive / iCloud / Dropbox (`MacroCloudSync.h`, `Macro.cpp`, `OpenKey.mm`, `OpenKeyManager.cpp`, `MacroViewController.mm`, `MacroDialog.cpp`)**:
+  - Added zero-OAuth, AV-clean two-way real-time macro synchronization using local Cloud Drive folders (`HugoOpenKey/HugoOpenKey-Macros.json`), while keeping an offline cache in `NSUserDefaults` / Windows Registry (`macroSyncMeta`).
+  - Serialized background worker with atomic writes, exclusive first-create guards (never overwriting pre-existing remote profiles), deletion tombstones (deleted macros stay deleted after offline → online reconnect), safe conflict copy discovery & paged review (*Merge & Delete*, *Merge & Keep*, *Skip* tracked by full version signature `mtime + ctime + fileId + size + SHA-256`), and distinct bilingual error messages on macro Add/Delete failures.
+- **macOS `Secure Input` Clean Session Recovery (`OpenKey.mm`, `OpenKeyManager.m`, `AppDelegate.m`)**:
+  - Preserves 100% of macOS native `Secure Input` protection while pausing key/mouse processing during password entry and wiping conversion buffers (`RequestNewSession()`, `vKeyFree()`, `_syncKey`, `_lastFlag`, `_hasJustUsedHotKey`, `_newCharString`) on both entry and exit (via callback check + lightweight `80ms` observer), fixing stale-buffer accent corruption (e.g. typing `"sao"` after leaving a password field) on Safari and Chrome.
+- **Hardened macOS Update & Accessibility Protection (`AppDelegate.m`, `OpenKeyManager.m`, `MJAccessibilityUtils.m`)**:
+  - Removed app-replacement from manually mounted DMG volumes (`receiveVolumeMountNote:` now strictly guides the user to **In-App Update — Check for Updates…** without staging, stripping quarantine, re-signing, or stopping the running app).
+  - Enforced strict read-only unshadowed DMG verification (`writeable == NO`, `shadow-path == nil`) + constant-time `SHA-256` verification in the In-App Update gate before staging/swapping with automatic rollback on startup failure, and blocked accidental `tccutil reset` when launched from `/Volumes/` or `/AppTranslocation/`.
+
 ## Version 3.2.6 (2026-11-30) — 1-Click SHA-256 Verified In-App Auto-Update (macOS & Windows)
 - **macOS 1-Click Auto-Download, SHA-256 Verification & Permission-Preserving Upgrade (`OpenKeyManager.m`, `AppDelegate.m`)**:
   - Replaced browser-only update redirection with 1-click **`Tải & Cài đặt ngay` (`Download & Install Now`)** featuring a live AppKit progress panel (`%`, `MB`, and `Cancel` button).

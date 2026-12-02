@@ -422,7 +422,7 @@ if [[ "${REQUIRE_UNIVERSAL:-1}" -eq 1 ]]; then
   fi
 fi
 
-# Verify incoming bundle signature & identifier integrity FIRST (before any Keychain re-signing!)
+# Verify incoming bundle signature, identifier, and configured Developer ID + Team ID FIRST (before stopping existing app!)
 if ! codesign --verify --deep --strict "${STAGE_APP}" 2>/dev/null; then
   echo "LỖI: Chữ ký gốc của gói ứng dụng bị hỏng hoặc đã bị sửa đổi — dừng cài đặt." >&2
   exit 1
@@ -434,19 +434,73 @@ if [[ "${CS_IDENTIFIER}" != "${BUNDLE_ID}" ]]; then
   echo "LỖI: Định danh chữ ký mã (${CS_IDENTIFIER}) không khớp '${BUNDLE_ID}' — dừng cài đặt." >&2
   exit 1
 fi
-if printf '%s\n' "${CS_DETAILS}" | grep -q '^Authority=' && ! printf '%s\n' "${CS_DETAILS}" | grep -q '^Signature=adhoc'; then
-  ORIGIN_VERIFIED=1
+
+STAGE_IS_ADHOC=0
+if printf '%s\n' "${CS_DETAILS}" | grep -q '^Signature=adhoc'; then
+  STAGE_IS_ADHOC=1
 fi
 
-PERSISTENT_SHA1="$(/usr/bin/security find-identity -v -p codesigning 2>/dev/null | grep '"Hugo Open Key Code Signing"' | awk '{print $2}' | head -n 1 || true)"
-if [[ -n "${PERSISTENT_SHA1}" ]]; then
-  if [[ "${ORIGIN_VERIFIED}" -eq 1 ]]; then
-    echo "==> Gói đã xác minh toàn vẹn & nguồn gốc — ký lại bằng chứng chỉ Keychain 'Hugo Open Key Code Signing' để giữ quyền Trợ năng..."
-    codesign --force --deep --sign "${PERSISTENT_SHA1}" "${STAGE_APP}"
-    codesign --verify --deep --strict "${STAGE_APP}"
-  else
-    echo "==> Bỏ qua tự động ký Keychain vì gói DMG cục bộ chưa kèm tệp SHA256SUMS.txt xác minh nguồn gốc."
+REQ_TEAM_ID="${EXPECTED_TEAM_ID:-}"
+if [[ -z "${REQ_TEAM_ID}" ]] && [[ -d "${DEST_APP}" ]]; then
+  DEST_CS="$(codesign -dvvv "${DEST_APP}" 2>&1 || true)"
+  DEST_CFG_TID="$(/usr/libexec/PlistBuddy -c 'Print :HugoExpectedTeamIdentifier' "${DEST_APP}/Contents/Info.plist" 2>/dev/null || true)"
+  DEST_CFG_TID="$(printf '%s' "${DEST_CFG_TID}" | tr -d '[:space:]')"
+  if [[ -n "${DEST_CFG_TID}" ]] && [[ "${DEST_CFG_TID}" != '$('* ]] && [[ "${DEST_CFG_TID}" != '${'* ]]; then
+    REQ_TEAM_ID="${DEST_CFG_TID}"
   fi
+  if printf '%s\n' "${DEST_CS}" | grep -q '^Authority=Developer ID Application:'; then
+    DEST_LIVE_TID="$(printf '%s\n' "${DEST_CS}" | sed -n 's/^TeamIdentifier=//p' | head -n 1)"
+    if [[ -n "${DEST_LIVE_TID}" ]] && [[ "${DEST_LIVE_TID}" != "not set" ]]; then
+      if [[ -n "${REQ_TEAM_ID}" ]] && [[ "${REQ_TEAM_ID}" != "${DEST_LIVE_TID}" ]]; then
+        echo "LỖI: Team ID cấu hình (${REQ_TEAM_ID}) xung đột với Team ID Developer ID đang cài (${DEST_LIVE_TID}) — dừng cài đặt." >&2
+        exit 1
+      fi
+      REQ_TEAM_ID="${DEST_LIVE_TID}"
+    fi
+  fi
+fi
+
+if [[ -n "${REQ_TEAM_ID}" ]]; then
+  if [[ ! "${REQ_TEAM_ID}" =~ ^[A-Z0-9]{10}$ ]]; then
+    echo "LỖI: Team ID cấu hình '${REQ_TEAM_ID}' không đúng chuẩn 10 ký tự Apple Team ID — dừng cài đặt." >&2
+    exit 1
+  fi
+  DEVID_REQ="identifier \"${BUNDLE_ID}\" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = \"${REQ_TEAM_ID}\""
+  if ! codesign --verify --deep --strict -R="${DEVID_REQ}" "${STAGE_APP}" 2>/dev/null; then
+    echo "LỖI: Gói cập nhật không khớp chữ ký Developer ID của nhà phát hành (Team ID ${REQ_TEAM_ID}) — dừng cài đặt và giữ nguyên bản cũ." >&2
+    exit 1
+  fi
+  ORIGIN_VERIFIED=1
+elif [[ "${STAGE_IS_ADHOC}" -eq 0 ]]; then
+  if printf '%s\n' "${CS_DETAILS}" | grep -q '^Authority=Developer ID Application:'; then
+    STAGE_TID="$(printf '%s\n' "${CS_DETAILS}" | sed -n 's/^TeamIdentifier=//p' | head -n 1)"
+    DEVID_ANY_REQ="identifier \"${BUNDLE_ID}\" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = \"${STAGE_TID}\""
+    if [[ ! "${STAGE_TID}" =~ ^[A-Z0-9]{10}$ ]] || ! codesign --verify --deep --strict -R="${DEVID_ANY_REQ}" "${STAGE_APP}" 2>/dev/null; then
+      echo "LỖI: Gói ứng dụng khai báo Developer ID nhưng không vượt qua xác minh chuỗi chứng chỉ Apple — dừng cài đặt." >&2
+      exit 1
+    fi
+    ORIGIN_VERIFIED=1
+  elif ! printf '%s\n' "${CS_DETAILS}" | grep -q '^Authority=Hugo Open Key Code Signing$'; then
+    echo "LỖI: Gói ứng dụng được ký bởi chứng chỉ không nhận diện được — dừng cài đặt." >&2
+    exit 1
+  fi
+fi
+
+# Preserve Developer ID (and any non-adhoc publisher signature) untouched!
+# ONLY apply local Keychain certificate when incoming bundle is ad-hoc and no Developer ID Team ID is active.
+if [[ "${STAGE_IS_ADHOC}" -eq 1 ]] && [[ -z "${REQ_TEAM_ID}" ]]; then
+  PERSISTENT_SHA1="$(/usr/bin/security find-identity -v -p codesigning 2>/dev/null | grep '"Hugo Open Key Code Signing"' | awk '{print $2}' | head -n 1 || true)"
+  if [[ -n "${PERSISTENT_SHA1}" ]]; then
+    if [[ "${ORIGIN_VERIFIED}" -eq 1 ]]; then
+      echo "==> Gói ad-hoc đã xác minh toàn vẹn & nguồn gốc — ký lại bằng chứng chỉ Keychain 'Hugo Open Key Code Signing' để giữ quyền Trợ năng..."
+      codesign --force --deep --sign "${PERSISTENT_SHA1}" "${STAGE_APP}"
+      codesign --verify --deep --strict "${STAGE_APP}"
+    else
+      echo "==> Bỏ qua tự động ký Keychain vì gói DMG cục bộ chưa kèm tệp SHA256SUMS.txt xác minh nguồn gốc."
+    fi
+  fi
+else
+  echo "==> Giữ nguyên 100% chữ ký gốc của gói cài đặt (không ký đè bằng chứng chỉ cục bộ)."
 fi
 
 # 4. Inspect any existing uncommitted backup BEFORE stopping current DEST_APP
