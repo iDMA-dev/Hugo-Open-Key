@@ -4,8 +4,8 @@ Thư mục `Releases/` chứa **đúng 1 bộ cài đặt duy nhất cho mỗi h
 
 | Hệ điều hành | Tên gói cài đặt | Hỗ trợ phần cứng | Cách cài đặt |
 | :--- | :--- | :--- | :--- |
-| **macOS (12 → 27+)** | `HugoOpenKey-3.2.7-macOS-Universal.dmg` | Apple Silicon (`M1/M2/M3/M4`) + Intel (`x86_64`) | Mở `.dmg` → Kéo `HugoOpenKey` thả vào `Applications` |
-| **Windows (10 / 11)** | `HugoOpenKey-3.2.7-Windows-Setup.exe` | Tự động nhận diện `64-bit (x64)`, `ARM64`, `32-bit (x86)` | Bấm đúp chạy `Setup.exe` → Tự cài đặt, tạo icon Desktop & mở bộ gõ ngay |
+| **macOS (12 → 27+)** | `HugoOpenKey-3.2.8-macOS-Universal.dmg` | Apple Silicon (`M1/M2/M3/M4`) + Intel (`x86_64`) | Mở `.dmg` → Kéo `HugoOpenKey` thả vào `Applications` |
+| **Windows (10 / 11)** | `HugoOpenKey-3.2.8-Windows-Setup.exe` | Tự động nhận diện `64-bit (x64)`, `ARM64`, `32-bit (x86)` | Bấm đúp chạy `Setup.exe` → Tự cài đặt, tạo icon Desktop & mở bộ gõ ngay |
 
 ## Ghi chú cài đặt nhanh trên macOS
 - **Cách 1 (1 lệnh tự động qua Terminal, không bị chặn Gatekeeper):**

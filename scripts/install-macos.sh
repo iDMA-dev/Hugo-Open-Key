@@ -21,8 +21,15 @@ BUNDLE_ID="com.hugo.openkey"
 MIN_FREE_KB="${MIN_FREE_KB:-61440}" # 60 MB minimum free disk space
 SKIP_LAUNCH="${SKIP_LAUNCH:-0}"
 READY_STATE_FILE="${HUGO_OPENKEY_READY_STATE_FILE:-${HOME}/Library/Application Support/HugoOpenKey/ready-state.txt}"
-STARTUP_TICKS="${HUGO_STARTUP_TICKS:-50}"           # 50 * 0.2s = 10s initial launch window
+STARTUP_TICKS="${HUGO_STARTUP_TICKS:-75}"           # 75 * 0.2s = 15s initial launch window
 PERMISSION_WAIT_TICKS="${HUGO_PERMISSION_WAIT_TICKS:-300}" # 300 * 0.2s = 60s permission wait window
+RELAUNCH_MAX_TICKS="${HUGO_RELAUNCH_GRACE_TICKS:-40}" # 40 * 0.2s = 8s relaunch_ax handoff grace window
+if [[ "${STARTUP_TICKS}" -ge 50 ]] 2>/dev/null; then
+  LAUNCH_GRACE_TICKS=25
+else
+  LAUNCH_GRACE_TICKS=$((STARTUP_TICKS / 2))
+  [[ "${LAUNCH_GRACE_TICKS}" -lt 6 ]] && LAUNCH_GRACE_TICKS=6
+fi
 
 ROLLBACK_MODE=0
 if [[ "${1:-}" == "--rollback" ]] || [[ "${1:-}" == "--restore-backup" ]]; then
@@ -97,12 +104,20 @@ inspect_bundle_readiness() {
   fi
 
   if ! kill -0 "${r_pid}" 2>/dev/null; then
+    if [[ "${r_status}" == "relaunching_ax" ]]; then
+      echo "relaunching_ax_handoff:${r_pid}"
+      return 0
+    fi
     echo "unmatched:"
     return 0
   fi
 
   proc_comm="$(/bin/ps -ww -p "${r_pid}" -o comm= 2>/dev/null || true)"
   if [[ "${proc_comm}" != "${target_exec}" ]]; then
+    if [[ "${r_status}" == "relaunching_ax" ]]; then
+      echo "relaunching_ax_handoff:${r_pid}"
+      return 0
+    fi
     echo "unmatched:"
     return 0
   fi
@@ -174,8 +189,13 @@ perform_verified_rollback() {
   fi
   ROLLBACK_EXECUTED=1
 
+  local lock_acquired=0
   if [[ -n "${ROLLBACK_LOCK}" ]]; then
-    mkdir "${ROLLBACK_LOCK}" 2>/dev/null || true
+    if ! mkdir "${ROLLBACK_LOCK}" 2>/dev/null; then
+      echo "==> Tiến trình khôi phục khác đang xử lý — bỏ qua thao tác trùng lặp." >&2
+      return 0
+    fi
+    lock_acquired=1
   fi
 
   if [[ -n "${STAGE_APP}" ]] && [[ -e "${STAGE_APP}" ]]; then
@@ -201,7 +221,7 @@ perform_verified_rollback() {
 
     if ! mv "${BACKUP_APP}" "${DEST_APP}"; then
       echo "LỖI KHÔI PHỤC: Không thể di chuyển bản sao lưu ${BACKUP_APP} về ${DEST_APP} (bản sao lưu vẫn được giữ nguyên)." >&2
-      [[ -n "${ROLLBACK_LOCK}" ]] && rmdir "${ROLLBACK_LOCK}" 2>/dev/null || true
+      [[ "${lock_acquired}" -eq 1 ]] && rmdir "${ROLLBACK_LOCK}" 2>/dev/null || true
       return 1
     fi
 
@@ -233,7 +253,7 @@ perform_verified_rollback() {
     fi
   fi
 
-  [[ -n "${ROLLBACK_LOCK}" ]] && rmdir "${ROLLBACK_LOCK}" 2>/dev/null || true
+  [[ "${lock_acquired}" -eq 1 ]] && rmdir "${ROLLBACK_LOCK}" 2>/dev/null || true
   return "${rollback_rc}"
 }
 
@@ -365,9 +385,40 @@ if [[ -n "${LOCAL_DMG:-}" ]]; then
   fi
 else
   echo "==> Đang kiểm tra phiên bản Hugo Open Key mới nhất từ GitHub (${REPO})..."
-  API_JSON="$(curl -fsSL --connect-timeout 8 --max-time 20 "${RELEASE_API_URL}")"
-  DMG_URL="$(echo "${API_JSON}" | grep -Eo '(https|file)://[^"]+macOS-Universal\.dmg' | head -n 1 || true)"
-  SHA_URL="$(echo "${API_JSON}" | grep -Eo '(https|file)://[^"]+SHA256SUMS\.txt' | head -n 1 || true)"
+  CURL_PROTO_ARGS=()
+  if [[ "${RELEASE_API_URL}" != file://* ]]; then
+    CURL_PROTO_ARGS=(--proto '=https' --proto-redir '=https')
+  fi
+  API_JSON="$(curl -fsSL ${CURL_PROTO_ARGS[@]+"${CURL_PROTO_ARGS[@]}"} --connect-timeout 8 --max-time 20 "${RELEASE_API_URL}")"
+  URLS_OUT="$(python3 - "${RELEASE_API_URL}" "${API_JSON}" <<'PYEOF'
+import json, sys, urllib.parse
+api_url, raw = sys.argv[1], sys.argv[2]
+allow_file = api_url.startswith("file://")
+data = json.loads(raw)
+assets = data.get("assets") or []
+dmg_url = ""
+sha_url = ""
+def is_allowed(url):
+    p = urllib.parse.urlparse(url)
+    if p.scheme == "file":
+        return allow_file
+    if p.scheme == "https" and p.netloc in ("github.com", "objects.githubusercontent.com"):
+        return True
+    return False
+for a in assets:
+    u = str(a.get("browser_download_url") or "")
+    if not u or not is_allowed(u):
+        continue
+    if u.endswith("macOS-Universal.dmg") and not dmg_url:
+        dmg_url = u
+    elif (a.get("name") == "SHA256SUMS.txt" or u.endswith("/SHA256SUMS.txt")) and not sha_url:
+        sha_url = u
+print(dmg_url)
+print(sha_url)
+PYEOF
+)"
+  DMG_URL="$(printf '%s\n' "${URLS_OUT}" | sed -n '1p')"
+  SHA_URL="$(printf '%s\n' "${URLS_OUT}" | sed -n '2p')"
 
   if [[ -z "${DMG_URL}" ]]; then
     echo "LỖI: Không tìm thấy gói macOS-Universal.dmg trong bản phát hành mới nhất." >&2
@@ -380,10 +431,10 @@ else
 
   DMG_BASENAME="$(basename "${DMG_URL}")"
   echo "==> Đang tải gói cài đặt: ${DMG_URL}"
-  curl -fSL --connect-timeout 8 --max-time 180 "${DMG_URL}" -o "${DMG_FILE}"
+  curl -fSL ${CURL_PROTO_ARGS[@]+"${CURL_PROTO_ARGS[@]}"} --connect-timeout 8 --max-time 180 "${DMG_URL}" -o "${DMG_FILE}"
 
   echo "==> Đang tải và xác minh bắt buộc SHA-256 từ: ${SHA_URL}"
-  curl -fsSL --connect-timeout 8 --max-time 20 "${SHA_URL}" -o "${TMP_DIR}/SHA256SUMS.txt"
+  curl -fsSL ${CURL_PROTO_ARGS[@]+"${CURL_PROTO_ARGS[@]}"} --connect-timeout 8 --max-time 20 "${SHA_URL}" -o "${TMP_DIR}/SHA256SUMS.txt"
   verify_sha256_against_file "${DMG_FILE}" "${DMG_BASENAME}" "${TMP_DIR}/SHA256SUMS.txt"
   ORIGIN_VERIFIED=1
 fi
@@ -484,6 +535,11 @@ elif [[ "${STAGE_IS_ADHOC}" -eq 0 ]]; then
     echo "LỖI: Gói ứng dụng được ký bởi chứng chỉ không nhận diện được — dừng cài đặt." >&2
     exit 1
   fi
+fi
+
+# Strip extended attributes / quarantine ONLY after origin + signature checks succeeded!
+if [[ "${ORIGIN_VERIFIED}" -eq 1 ]]; then
+  xattr -cr "${STAGE_APP}" 2>/dev/null || true
 fi
 
 # Preserve Developer ID (and any non-adhoc publisher signature) untouched!
@@ -607,6 +663,8 @@ fi
 VERIFIED_PID=""
 IN_WAITING_PERMISSION=0
 SAW_NEW_PROCESS=0
+SAW_RELAUNCH=0
+RELAUNCH_TICKS=0
 
 for _tick in $(seq 1 "${STARTUP_TICKS}"); do
   sleep 0.2
@@ -627,22 +685,31 @@ for _tick in $(seq 1 "${STARTUP_TICKS}"); do
   elif [[ "${CUR_STATE}" == "waiting_permission" ]]; then
     IN_WAITING_PERMISSION=1
     break
-  elif [[ "${CUR_STATE}" == "relaunching_ax" ]]; then
+  elif [[ "${CUR_STATE}" == "relaunching_ax" ]] || [[ "${CUR_STATE}" == "relaunching_ax_handoff" ]]; then
+    SAW_RELAUNCH=1
+    RELAUNCH_TICKS=$((RELAUNCH_TICKS + 1))
+    if [[ "${RELAUNCH_TICKS}" -gt "${RELAUNCH_MAX_TICKS}" ]]; then
+      break
+    fi
     continue
   fi
 
   LIVE_NEW_PIDS="$(list_bundle_pids "${DEST_APP}")"
   if [[ -n "${LIVE_NEW_PIDS}" ]]; then
     SAW_NEW_PROCESS=1
-  elif [[ "${SAW_NEW_PROCESS}" -eq 1 ]] || [[ "${_tick}" -ge 8 ]]; then
+  elif [[ "${SAW_NEW_PROCESS}" -eq 1 ]] || [[ "${_tick}" -ge "${LAUNCH_GRACE_TICKS}" ]]; then
     sleep 0.4
     RETRY_INFO="$(inspect_bundle_readiness "${DEST_REAL}" "${EXPECTED_SHORT_VER}" "${EXPECTED_BUILD_VER}")"
     RETRY_STATE="${RETRY_INFO%%:*}"
-    if [[ "${RETRY_STATE}" == "active" ]] || [[ "${RETRY_STATE}" == "waiting_permission" ]] || [[ "${RETRY_STATE}" == "relaunching_ax" ]]; then
+    if [[ "${RETRY_STATE}" == "active" ]] || [[ "${RETRY_STATE}" == "waiting_permission" ]] || [[ "${RETRY_STATE}" == "relaunching_ax" ]] || [[ "${RETRY_STATE}" == "relaunching_ax_handoff" ]]; then
       continue
     fi
     if [[ -z "$(list_bundle_pids "${DEST_APP}")" ]]; then
-      echo "LỖI: Phiên bản mới tại ${DEST_REAL} đã thoát sớm trước khi bộ gõ hoạt động — tự động khôi phục phiên bản cũ." >&2
+      if [[ "${SAW_RELAUNCH}" -eq 1 ]]; then
+        echo "LỖI: Phiên bản mới tại ${DEST_REAL} đã thoát sớm sau bước tự khởi động lại làm mới quyền Trợ năng trước khi bộ gõ hoạt động — tự động khôi phục phiên bản cũ." >&2
+      else
+        echo "LỖI: Phiên bản mới tại ${DEST_REAL} đã thoát sớm trước khi bộ gõ hoạt động — tự động khôi phục phiên bản cũ." >&2
+      fi
       exit 1
     fi
   fi
@@ -654,6 +721,7 @@ if [[ -z "${VERIFIED_PID}" ]] && [[ "${IN_WAITING_PERMISSION}" -eq 1 ]]; then
     echo "==> Bản sao lưu phiên bản cũ (v${OLD_SHORT_VER}) vẫn đang được giữ an toàn tại ${BACKUP_APP} cho đến khi bộ gõ mới thực sự hoạt động." >&2
   fi
 
+  PERM_RELAUNCH_TICKS=0
   for _ptick in $(seq 1 "${PERMISSION_WAIT_TICKS}"); do
     sleep 0.2
     STATE_INFO="$(inspect_bundle_readiness "${DEST_REAL}" "${EXPECTED_SHORT_VER}" "${EXPECTED_BUILD_VER}")"
@@ -670,6 +738,11 @@ if [[ -z "${VERIFIED_PID}" ]] && [[ "${IN_WAITING_PERMISSION}" -eq 1 ]]; then
     elif [[ "${CUR_STATE}" == "init_failed" ]]; then
       echo "LỖI: Phiên bản mới khởi tạo bộ gõ thất bại sau khi kiểm tra quyền (status=init_failed) — tự động khôi phục phiên bản cũ." >&2
       exit 1
+    elif [[ "${CUR_STATE}" == "relaunching_ax" ]] || [[ "${CUR_STATE}" == "relaunching_ax_handoff" ]]; then
+      PERM_RELAUNCH_TICKS=$((PERM_RELAUNCH_TICKS + 1))
+      if [[ "${PERM_RELAUNCH_TICKS}" -le "${RELAUNCH_MAX_TICKS}" ]]; then
+        continue
+      fi
     fi
 
     if [[ -z "$(list_bundle_pids "${DEST_APP}")" ]]; then
@@ -681,6 +754,11 @@ if [[ -z "${VERIFIED_PID}" ]] && [[ "${IN_WAITING_PERMISSION}" -eq 1 ]]; then
       if [[ -d "${ROLLBACK_LOCK}" ]] || { [[ "${HAD_OLD_BACKUP}" -eq 1 ]] && [[ ! -d "${BACKUP_APP}" ]]; }; then
         SWAP_COMMITTED=1
         exit 0
+      fi
+      RETRY_PERM_INFO="$(inspect_bundle_readiness "${DEST_REAL}" "${EXPECTED_SHORT_VER}" "${EXPECTED_BUILD_VER}")"
+      RETRY_PERM_STATE="${RETRY_PERM_INFO%%:*}"
+      if [[ "${RETRY_PERM_STATE}" == "active" ]] || [[ "${RETRY_PERM_STATE}" == "waiting_permission" ]] || [[ "${RETRY_PERM_STATE}" == "relaunching_ax" ]] || [[ "${RETRY_PERM_STATE}" == "relaunching_ax_handoff" ]]; then
+        continue
       fi
       if [[ -z "$(list_bundle_pids "${DEST_APP}")" ]]; then
         echo "LỖI: Phiên bản mới đã đóng khi chưa kích hoạt bộ gõ — tự động khôi phục phiên bản cũ." >&2
@@ -708,7 +786,14 @@ if [[ -z "${VERIFIED_PID}" ]] && [[ "${IN_WAITING_PERMISSION}" -eq 1 ]]; then
 fi
 
 if [[ -z "${VERIFIED_PID}" ]]; then
-  echo "LỖI: Phiên bản mới (${EXPECTED_SHORT_VER} build ${EXPECTED_BUILD_VER}) tại ${DEST_REAL} không đạt trạng thái bộ gõ hoạt động (status=active) — tự động khôi phục phiên bản cũ." >&2
+  ALIVE_PIDS="$(list_bundle_pids "${DEST_APP}" | tr '\n' ' ' | sed 's/[[:space:]]*$//')"
+  if [[ -n "${ALIVE_PIDS}" ]]; then
+    echo "LỖI: Phiên bản mới tại ${DEST_REAL} (PID ${ALIVE_PIDS}) vẫn đang chạy nhưng chưa báo trạng thái bộ gõ sẵn sàng (ready-state) trong thời gian chờ — tự động khôi phục phiên bản cũ." >&2
+  elif [[ "${SAW_RELAUNCH}" -eq 1 ]]; then
+    echo "LỖI: Phiên bản mới (${EXPECTED_SHORT_VER}) đã thoát sớm sau bước tự khởi động lại làm mới quyền Trợ năng trước khi đạt trạng thái hoạt động — tự động khôi phục phiên bản cũ." >&2
+  else
+    echo "LỖI: Phiên bản mới (${EXPECTED_SHORT_VER} build ${EXPECTED_BUILD_VER}) tại ${DEST_REAL} không đạt trạng thái bộ gõ hoạt động (status=active) — tự động khôi phục phiên bản cũ." >&2
+  fi
   exit 1
 fi
 
