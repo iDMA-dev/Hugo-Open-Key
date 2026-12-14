@@ -9,11 +9,11 @@
   - Tác vụ kiểm tra bản mới chỉ đọc tệp JSON tĩnh `version.json` tại kho công khai `https://raw.githubusercontent.com/iDMA-dev/Hugo-Open-Key/main/version.json` qua **HTTPS TLS 1.2 / TLS 1.3** hoàn toàn trong bộ nhớ RAM (giới hạn tối đa 64 KB, kiểm tra nghiêm ngặt định dạng `major.minor.patch`, hợp nhất các yêu cầu đồng thời ngoài luồng UI).
   - **Cập nhật tự động 1 chạm có xác minh mật mã SHA-256 (`v3.2.6+`):** Khi người dùng chủ động bấm **`Tải & Cài đặt ngay`**, ứng dụng tải tệp `SHA256SUMS.txt` và bộ cài đặt chính thức qua **HTTPS TLS 1.2 / TLS 1.3** (`WinHTTP` vào thư mục `Downloads` dưới dạng `.part` trên Windows, `NSURLSession` trên macOS) và bắt buộc đối chiếu khớp mã băm **SHA-256** theo thời gian hằng (`BCrypt` trên Windows, `CommonCrypto` trên macOS) trước khi cho phép gắn/chạy bộ cài; nếu mã băm sai lệch dù chỉ 1 bit, tệp tải về sẽ bị xoá ngay lập tức.
 
-## 2. Các lớp bảo vệ phần mềm & Cài đặt An toàn (`v3.2.0` → `v3.2.6`)
+## 2. Các lớp bảo vệ phần mềm & Cài đặt An toàn (`v3.2.0` → `v3.2.9`)
 - **Windows (`x64` / `ARM64` / `x86` native):**
-  - Bật **Control Flow Guard (`/guard:cf`)**, **Hardware-enforced Stack Protection (`/CETCOMPAT` Shadow Stack)**, **High-Entropy 64-bit ASLR (`/DYNAMICBASE /HIGHENTROPYVA`)** và **DEP (`/NXCOMPAT`)**.
-  - Thay thế hoàn toàn `URLDownloadToFile` (`urlmon.dll`), `WinExec("schtasks ...")` và `wsprintf` bằng **WinHTTP HTTPS TLS 1.2+**, đường dẫn khởi động Registry có ngoặc kép chống CWE-428, và hàm chuỗi kiểm tra biên `swprintf_s`.
-  - Bộ cài `Setup.exe` thống nhất kiểm chứng đủ 3 kiến trúc native (`ARM64`, `x64`, `x86`) và sử dụng **Windows Restart Manager (`AppMutex` + `WM_CLOSE`)** thay cho `taskkill.exe /F`, giữ nguyên hoạt động của phiên bản hiện tại nếu người dùng huỷ cài đặt hoặc từ chối UAC.
+  - Bật **Control Flow Guard (`/guard:cf`)**, **Hardware-enforced Stack Protection (`/CETCOMPAT` Shadow Stack)**, **High-Entropy 64-bit ASLR (`/DYNAMICBASE /HIGHENTROPYVA`)** và **DEP (`/NXCOMPAT`)**, đồng thời nạp DLL an toàn (`/DEPENDENTLOADFLAG:0x800` + `SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32)`).
+  - Thay thế hoàn toàn `URLDownloadToFile` (`urlmon.dll`), `WinExec("schtasks ...")` và `wsprintf` bằng **WinHTTP HTTPS TLS 1.2+**, đường dẫn khởi động Registry có ngoặc kép chống CWE-428, hàm chuỗi kiểm tra biên `swprintf_s`, và xác minh quyền sở hữu + ACL bảo vệ (`WinAdminStagingSecurity.h`) cho vùng đệm cập nhật.
+  - Bộ cài `Setup.exe` thống nhất kiểm chứng đủ 3 kiến trúc native (`ARM64`, `x64`, `x86`) và đóng ứng dụng êm qua **`InitializeSetup` / `InitializeUninstall` (`WM_CLOSE` gửi tới `HugoOpenKeyTrayHelper`)** cùng **Windows Restart Manager** thay cho `taskkill.exe /F`, giữ nguyên hoạt động của phiên bản hiện tại nếu người dùng huỷ cài đặt hoặc từ chối UAC.
 - **macOS (`arm64` + `x86_64` Universal):**
   - Tuân thủ đầy đủ cơ chế **macOS Gatekeeper** và `codesign --verify --deep --strict`.
   - Quá trình nâng cấp từ `.dmg` và `scripts/install-macos.sh` kiểm tra trước quyền ghi, dung lượng ổ đĩa trống, chữ ký & kiến trúc Universal ở vùng đệm (staging) trước khi dừng ứng dụng cũ, đồng thời **tự động khôi phục (rollback) bản cũ** nếu quá trình thay thế hoặc khởi chạy gặp sự cố.
@@ -26,9 +26,19 @@ Mọi bản phát hành chính thức tại `https://github.com/iDMA-dev/Hugo-Op
 shasum -a 256 -c Releases/SHA256SUMS.txt
 
 # Windows PowerShell:
-Get-FileHash .\HugoOpenKey-3.2.4-Windows-Setup.exe -Algorithm SHA256
+Get-FileHash .\HugoOpenKey-3.2.9-Windows-Setup.exe -Algorithm SHA256
 ```
 
 ## 4. Xử lý khi Microsoft SmartScreen hoặc macOS Gatekeeper cảnh báo tệp mới
 - **Windows:** Nếu chưa gắn chứng chỉ thương mại (Azure Trusted Signing / EV Code Signing), Windows có thể hiện màn hình SmartScreen cho tệp `.exe` mới xuất bản (*More info → Run anyway*). Quản trị viên dự án có thể gửi tệp `Setup.exe` lên cổng miễn phí Microsoft WDSI (`https://www.microsoft.com/en-us/wdsi/filesubmission`) để đăng ký danh tiếng tệp.
 - **macOS:** Khi tải `.dmg` qua trình duyệt mà chưa qua Apple Developer ID Notarization, người dùng chọn *Done* (không chọn *Move to Trash*) rồi mở **System Settings → Privacy & Security → Open Anyway**.
+
+## 5. Cách người dùng tự kiểm chứng Không Keylogger & Hành vi Mạng
+- **Danh sách tên miền duy nhất được phép liên lạc:**
+  - `raw.githubusercontent.com` *(đọc `iDMA-dev/Hugo-Open-Key/main/version.json` và `SHA256SUMS.txt` khi bật kiểm tra bản mới)*.
+  - `github.com` / `objects.githubusercontent.com` *(chỉ khi người dùng bấm mở trang Releases hoặc chủ động bấm **`Tải & Cài đặt ngay`**)*.
+  - **Không có bất kỳ kết nối mạng nào khác** khi người dùng gõ phím hằng ngày, và tắt hoàn toàn được trong **Bảng điều khiển → Hệ thống → Kiểm tra bản mới lúc khởi động**.
+- **Tự kiểm chứng trong 1 phút:**
+  1. **Kiểm tra SHA-256 & VirusTotal:** Tính `shasum -a 256` (macOS) hoặc `Get-FileHash -Algorithm SHA256` (Windows) trên tệp vừa tải, đối chiếu với `SHA256SUMS.txt` và mở trang `https://www.virustotal.com/gui/file/<SHA256>` để xem kết quả quét độc lập.
+  2. **Kiểm tra Firewall / Network Monitor:** Chặn toàn bộ lưu lượng mạng ra ngoài (*Outbound*) của `HugoOpenKey` trong Windows Defender Firewall / macOS Firewall (hoặc theo dõi qua *Resource Monitor*, *Activity Monitor*, *Little Snitch*, *LuLu*) — ứng dụng vẫn gõ Tiếng Việt đầy đủ và không phát sinh kết nối ngầm.
+  3. **Kiểm tra cách ly ô mật khẩu:** Khi đứng tại trường nhập mật khẩu trên Safari / Chrome / ứng dụng quản lý mật khẩu trên macOS, `Hugo Open Key` tôn trọng tuyệt đối `Secure Event Input` và tự xoá trắng bộ đệm RAM (`vKeyFree()` / `HugoObserveSecureInputState`).

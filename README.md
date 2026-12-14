@@ -14,11 +14,11 @@
 👉 Trang tải chính thức: **[GitHub Releases — Tải ngay tại đây](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest)**  
 *(Hoặc tải trực tiếp trong thư mục [`Releases/`](./Releases) của kho lưu trữ này)*
 
-| Hệ điều hành | Tệp cài đặt (chỉ 1 file duy nhất) | Dòng máy hỗ trợ | Link tải nhanh |
-| :--- | :--- | :--- | :--- |
-| **🍎 macOS** | `HugoOpenKey-3.2.9-macOS-Universal.dmg` | macOS 12 → 27+ (`Apple Silicon` + `Intel`) | **[Tải bản macOS (.dmg)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.9-macOS-Universal.dmg)** |
-| **🪟 Windows** | `HugoOpenKey-3.2.9-Windows-Setup.exe` | Windows 10 / 11 (`x64` / `ARM64` / `x86`) | **[Tải bản Windows (Setup.exe)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.9-Windows-Setup.exe)** |
-| **🔐 Checksum** | `SHA256SUMS.txt` | Mã kiểm tra toàn vẹn tệp tin | **[Xem SHA256SUMS.txt](./Releases/SHA256SUMS.txt)** |
+| Hệ điều hành | Tệp cài đặt (chỉ 1 file duy nhất) | Dòng máy hỗ trợ | Link tải nhanh | Kiểm tra VirusTotal |
+| :--- | :--- | :--- | :--- | :--- |
+| **🍎 macOS** | `HugoOpenKey-3.2.9-macOS-Universal.dmg` | macOS 12 → 27+ (`Apple Silicon` + `Intel`) | **[Tải bản macOS (.dmg)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.9-macOS-Universal.dmg)** | **[Xem quét VirusTotal](https://www.virustotal.com/gui/file/8c48f379d46ff156abbeba70e020f3e3cdb900900537a4549c184c10e099bf73)** |
+| **🪟 Windows** | `HugoOpenKey-3.2.9-Windows-Setup.exe` | Windows 10 / 11 (`x64` / `ARM64` / `x86`) | **[Tải bản Windows (Setup.exe)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.9-Windows-Setup.exe)** | **[Xem quét VirusTotal](https://www.virustotal.com/gui/file/8390a863c3723b2e9440a89a7392b0c5f6b2303dbe1a5685b15923ee633b72e7)** |
+| **🔐 Checksum** | `SHA256SUMS.txt` | Mã kiểm tra toàn vẹn tệp tin | **[Xem SHA256SUMS.txt](./Releases/SHA256SUMS.txt)** | — |
 
 ---
 
@@ -49,9 +49,18 @@ Xem tài liệu hướng dẫn chi tiết từng bước (kèm cách xử lý m�
 
 ---
 
-## 🛡️ Bảo mật & Quyền riêng tư
-- **100% Offline Keyboard Processing:** Không ghi log bàn phím, không thu thập dữ liệu cá nhân, tự động xóa trắng vùng nhớ đệm gõ phím trong RAM (`secureZeroMemoryPortable`).
-- **Binary Hardening:** Bật đầy đủ Control Flow Guard (`/guard:cf`), Shadow Stack (`/CETCOMPAT`), High-Entropy ASLR & DEP trên Windows; tích hợp bộ phát hiện xung đột `Secure Event Input` trực tiếp trên thanh Menu Bar của macOS.
+## 🛡️ Minh bạch Bảo mật — Cam kết Không Keylogger & Cách tự kiểm chứng
+1. **Tại sao bộ gõ cần quyền Accessibility (macOS) / Keyboard Hook (Windows)?**  
+   Mọi bộ gõ Tiếng Việt cấp hệ thống (UniKey, EVKey, OpenKey, Hugo Open Key) đều bắt buộc nhận sự kiện phím để ghép dấu và gửi ký tự Tiếng Việt sang các ứng dụng đang mở.
+2. **Cam kết 100% xử lý ngoại tuyến & Không thu thập phím gõ (Zero Telemetry):**
+   - **Không ghi log bàn phím** ra ổ cứng, không gửi bất kỳ dữ liệu gõ phím nào lên máy chủ bên ngoài.
+   - **Tự động xoá trắng bộ đệm RAM (`secureZeroMemoryPortable`):** Bộ đệm từ đang gõ được xoá ngay khi dứt từ, chuyển ứng dụng, bấm chuột hoặc thoát.
+   - **Bảo vệ ô mật khẩu (`Secure Input`):** Tự động tạm dừng hoàn toàn và xoá bộ đệm ngay khi macOS bật `Secure Event Input` tại các trường nhập mật khẩu, ứng dụng ngân hàng hoặc trình quản lý mật khẩu.
+   - **Chỉ kết nối mạng khi kiểm tra bản mới:** Ứng dụng chỉ đọc `version.json` từ `raw.githubusercontent.com` / `github.com` khi bật *Kiểm tra bản mới* (người dùng có thể tắt tuỳ chọn này hoàn toàn trong **Bảng điều khiển → Hệ thống**).
+3. **Cách tự kiểm chứng trong 1 phút:**
+   - **Kiểm tra chữ ký băm SHA-256** khớp với `SHA256SUMS.txt` và đối chiếu trực tiếp kết quả quét đa engine trên **VirusTotal** ở bảng tải về phía trên.
+   - **Chặn mạng thử nghiệm (Firewall Audit):** Bật Firewall (macOS / Windows Defender Firewall) chặn toàn bộ kết nối ra ngoài (*Outbound*) của `HugoOpenKey` — hoặc theo dõi qua *Activity Monitor / Little Snitch / LuLu / Resource Monitor* — bộ gõ vẫn gõ Tiếng Việt **100% bình thường** và không phát sinh bất kỳ lưu lượng ẩn nào.
+4. **Nguồn gốc minh bạch:** Phát triển bởi **Hugo (iDMA)** dựa trên mã nguồn mở **OpenKey (GNU GPL v3.0)** — bật đầy đủ Control Flow Guard (`/guard:cf`), Shadow Stack (`/CETCOMPAT`), High-Entropy ASLR & DEP trên Windows; mã nguồn tương ứng luôn sẵn sàng cung cấp theo điều khoản GPL-3.0 khi có yêu cầu.
 - Chi tiết kiến trúc bảo mật: **[SECURITY.md](./SECURITY.md)** • Lịch sử phiên bản: **[CHANGELOG.md](./CHANGELOG.md)**
 
 ---
