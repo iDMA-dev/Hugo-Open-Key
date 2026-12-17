@@ -9,7 +9,7 @@
 [![Privacy](https://img.shields.io/badge/B%E1%BA%A3o%20m%E1%BA%ADt-100%25%20Offline%20%7C%20Zero%20Telemetry-brightgreen)](./SECURITY.md)
 [![License](https://img.shields.io/badge/Gi%E1%BA%A5y%20ph%C3%A9p-GPL--3.0-blue)](./LICENSE)
 
-**[🍎 Tải cho macOS (.dmg)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.9-macOS-Universal.dmg)** • **[🪟 Tải cho Windows (Setup.exe)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.9-Windows-Setup.exe)** • **[📦 Tất cả phiên bản](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest)** • **[📖 Hướng dẫn cài đặt](./HUONG_DAN_CAI_DAT_VA_UPDATE.md)**
+**[🌐 Trang chủ (EN/VI)](https://idma-dev.github.io/Hugo-Open-Key/)** • **[🍎 Tải cho macOS (.dmg)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.9-macOS-Universal.dmg)** • **[🪟 Tải cho Windows (Setup.exe)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.9-Windows-Setup.exe)** • **[📦 Tất cả phiên bản](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest)** • **[📖 Hướng dẫn cài đặt](./HUONG_DAN_CAI_DAT_VA_UPDATE.md)**
 
 ---
 
@@ -27,6 +27,18 @@
 | **🍎 macOS** | `HugoOpenKey-3.2.9-macOS-Universal.dmg` | macOS 12 → 27+ (`Apple Silicon` + `Intel`) | **[Tải bản macOS (.dmg)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.9-macOS-Universal.dmg)** | **[Xem quét VirusTotal](https://www.virustotal.com/gui/file/8c48f379d46ff156abbeba70e020f3e3cdb900900537a4549c184c10e099bf73)** |
 | **🪟 Windows** | `HugoOpenKey-3.2.9-Windows-Setup.exe` | Windows 10 / 11 (`x64` / `ARM64` / `x86`) | **[Tải bản Windows (Setup.exe)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.9-Windows-Setup.exe)** | **[Xem quét VirusTotal](https://www.virustotal.com/gui/file/8390a863c3723b2e9440a89a7392b0c5f6b2303dbe1a5685b15923ee633b72e7)** |
 | **🔐 Checksum** | `SHA256SUMS.txt` | Mã kiểm tra toàn vẹn tệp tin | **[Xem SHA256SUMS.txt](./Releases/SHA256SUMS.txt)** | — |
+
+---
+
+## 📸 Giao diện thực tế (Screenshots)
+
+| Bảng điều khiển — Bộ gõ | Hệ thống & Giao diện Song ngữ |
+| :---: | :---: |
+| ![Bảng điều khiển Hugo Open Key — Tab Bộ gõ](./docs/images/control-panel-typing.png) | ![Bảng điều khiển Hugo Open Key — Tab Hệ thống](./docs/images/control-panel-system.png) |
+| **Thiết lập Gõ tắt & Đồng bộ Cloud** | **Gõ tắt & Gõ nhanh phụ âm** |
+| ![Thiết lập Gõ tắt & Đồng bộ Cloud](./docs/images/macro-editor-cloud-sync.png) | ![Tab Gõ tắt & Gõ nhanh phụ âm](./docs/images/control-panel-macro.png) |
+
+👉 Xem đủ **6 ảnh thực tế** và phóng to tương tác tại trang chủ: **[idma-dev.github.io/Hugo-Open-Key](https://idma-dev.github.io/Hugo-Open-Key/)**
 
 ---
 

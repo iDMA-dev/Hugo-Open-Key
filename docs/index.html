@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hugo Open Key — Modern Vietnamese Input Method (IME) for macOS &amp; Windows</title>
+  <meta
+    id="meta-description"
+    name="description"
+    content="Free, lightweight, zero-telemetry Vietnamese Input Method (IME) for macOS 12–27+ (Apple Silicon &amp; Intel) and Windows 10/11 (x64 &amp; ARM64). Supports Telex, VNI, Simple Telex, Spotlight/Raycast auto-English, and real-time Cloud macro sync."
+  />
+  <meta
+    name="keywords"
+    content="Hugo Open Key, Vietnamese input method, Vietnamese keyboard, IME, OpenKey, UniKey, EVKey, Telex, VNI, macOS Apple Silicon, Windows 11 ARM64, Bộ gõ Tiếng Việt"
+  />
+  <link rel="canonical" href="https://idma-dev.github.io/Hugo-Open-Key/" />
+  <link rel="alternate" hreflang="en" href="https://idma-dev.github.io/Hugo-Open-Key/" />
+  <link rel="alternate" hreflang="vi" href="https://idma-dev.github.io/Hugo-Open-Key/?lang=vi" />
+  <link rel="alternate" hreflang="x-default" href="https://idma-dev.github.io/Hugo-Open-Key/" />
+  <link rel="icon" type="image/png" href="images/favicon.png" />
+
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://idma-dev.github.io/Hugo-Open-Key/" />
+  <meta property="og:title" content="Hugo Open Key — Modern Vietnamese Input Method (IME) for macOS &amp; Windows" />
+  <meta
+    property="og:description"
+    content="Fast, secure, 100% offline Vietnamese keyboard (Telex &amp; VNI) for Apple Silicon &amp; Intel Macs and Windows 10/11 (x64 &amp; ARM64). Free &amp; open-source GPL-3.0."
+  />
+  <meta property="og:image" content="https://idma-dev.github.io/Hugo-Open-Key/images/og-image.png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Hugo Open Key — Modern Vietnamese Input Method (IME)" />
+  <meta
+    name="twitter:description"
+    content="Modern Vietnamese keyboard for macOS (Apple Silicon &amp; Intel) and Windows 10/11 (x64 &amp; ARM64). Zero telemetry, real-time Cloud macro sync."
+  />
+  <meta name="twitter:image" content="https://idma-dev.github.io/Hugo-Open-Key/images/og-image.png" />
+
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Hugo Open Key",
+    "alternateName": "Bộ gõ Tiếng Việt Hugo Open Key",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "macOS 12+, Windows 10, Windows 11",
+    "softwareVersion": "3.2.9",
+    "url": "https://idma-dev.github.io/Hugo-Open-Key/",
+    "downloadUrl": "https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest",
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "screenshot": "https://idma-dev.github.io/Hugo-Open-Key/images/control-panel-typing.png",
+    "description": "Modern, lightweight, offline-first Vietnamese Input Method (IME) supporting Telex, VNI, and Simple Telex on macOS (Apple Silicon & Intel) and Windows 10/11 (x64 & ARM64).",
+    "author": {
+      "@type": "Person",
+      "name": "Hugo"
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- Navigation -->
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a class="brand" href="#top">
+        <img src="images/app-icon.png" alt="Hugo Open Key icon" width="32" height="32" />
+        <span>Hugo Open Key</span>
+        <span class="version-pill" data-version-label>v3.2.9</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#features" data-i18n="nav_features">Features</a>
+        <a href="#screenshots" data-i18n="nav_screenshots">Screenshots</a>
+        <a href="#install" data-i18n="nav_install">Install</a>
+        <a href="#security" data-i18n="nav_security">Security</a>
+        <a href="#faq" data-i18n="nav_faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn is-active" data-lang-btn="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-btn="vi" aria-pressed="false">VI</button>
+        </div>
+
+        <a
+          class="gh-nav-btn"
+          href="https://github.com/iDMA-dev/Hugo-Open-Key"
+          target="_blank"
+          rel="noopener"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+          </svg>
+          <span>GitHub</span>
+          <span class="star-count" id="gh-star-wrap" hidden>★ <span id="gh-stars">0</span></span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="hero-badge">
+            <span class="dot" aria-hidden="true"></span>
+            <span data-i18n="hero_badge">Free • GPL-3.0 • 100% Offline • Zero Telemetry</span>
+          </div>
+
+          <h1 data-i18n="hero_title">Modern Vietnamese Input Method for macOS &amp; Windows</h1>
+          <p class="hero-subtitle" data-i18n="hero_subtitle">
+            Fast, lightweight, privacy-first Vietnamese typing (Telex, VNI, Simple Telex) built on OpenKey. Native for Apple Silicon &amp; Intel Macs and Windows 10/11 (x64 &amp; ARM64), featuring Spotlight auto-English and real-time Cloud macro sync.
+          </p>
+
+          <div class="cta-group">
+            <a
+              class="btn btn-primary"
+              id="dl-mac-hero"
+              data-os-btn="mac"
+              href="https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.9-macOS-Universal.dmg"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94.99-3.07-.96.04-2.12.64-2.81 1.45-.62.71-1.16 1.86-1.01 2.96 1.07.08 2.16-.54 2.83-1.34" />
+              </svg>
+              <span class="btn-label">
+                <span>
+                  <span data-i18n="cta_mac">Download for macOS</span>
+                  <span class="rec-tag" data-i18n="rec_tag">Recommended</span>
+                </span>
+                <span class="btn-sub" data-i18n="cta_mac_sub">macOS 12–27+ • Universal (.dmg)</span>
+              </span>
+            </a>
+
+            <a
+              class="btn btn-secondary"
+              id="dl-win-hero"
+              data-os-btn="win"
+              href="https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.9-Windows-Setup.exe"
+            >
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M3 5.45L10.94 4.3v7.2H3V5.45zm0 13.1l7.94 1.15v-7.1H3v5.95zm8.84 1.28L21 21.1v-8.5h-9.16v7.23zm0-15.66v7.33H21V2.9L11.84 4.17z" />
+              </svg>
+              <span class="btn-label">
+                <span>
+                  <span data-i18n="cta_win">Download for Windows</span>
+                  <span class="rec-tag" data-i18n="rec_tag">Recommended</span>
+                </span>
+                <span class="btn-sub" data-i18n="cta_win_sub">Win 10/11 • x64 / ARM64 / x86 (.exe)</span>
+              </span>
+            </a>
+          </div>
+
+          <div class="hero-meta-links">
+            <a href="https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest" target="_blank" rel="noopener" data-i18n="hero_all_releases">All Releases &amp; SHA-256</a>
+            <span>•</span>
+            <a href="https://github.com/iDMA-dev/Hugo-Open-Key/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-i18n="hero_changelog">Changelog</a>
+            <span>•</span>
+            <a href="https://github.com/iDMA-dev/Hugo-Open-Key/blob/main/HUONG_DAN_CAI_DAT_VA_UPDATE.md" target="_blank" rel="noopener" data-i18n="hero_guide">Setup Guide (VI)</a>
+          </div>
+
+          <div class="cli-box">
+            <div class="cli-box-header">
+              <span data-i18n="cli_label">macOS 1-Line Terminal Install (bypasses Gatekeeper warning)</span>
+            </div>
+            <div class="cli-cmd-row">
+              <code id="mac-cli-cmd">curl -fsSL https://raw.githubusercontent.com/iDMA-dev/Hugo-Open-Key/main/scripts/install-macos.sh | bash</code>
+              <button type="button" class="copy-btn" id="copy-cli-btn" data-i18n="copy_btn">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-shot-frame">
+            <img
+              src="images/control-panel-typing.png"
+              alt="Hugo Open Key Control Panel on macOS"
+              width="736"
+              height="624"
+            />
+            <div class="hero-shot-caption">
+              <span data-i18n="hero_shot_caption">Actual Control Panel UI — Clean Card Layout (v3.2.9)</span>
+              <a href="#screenshots" data-i18n="hero_shot_more">View all 6 screenshots →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trust / Compatibility Strip -->
+    <section class="trust-strip" aria-label="Compatibility highlights">
+      <div class="container trust-items">
+        <div class="trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg>
+          <span data-i18n="trust_mac">macOS 12–27+ (Apple Silicon &amp; Intel)</span>
+        </div>
+        <div class="trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <span data-i18n="trust_win">Windows 10/11 (x64, ARM64, x86)</span>
+        </div>
+        <div class="trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+          <span data-i18n="trust_input">Telex • VNI • Simple Telex 1 &amp; 2</span>
+        </div>
+        <div class="trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span data-i18n="trust_privacy">100% Offline • Zero Keylogging</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow" data-i18n="features_eyebrow">Why Hugo Open Key</span>
+          <h2 data-i18n="features_title">Built for Modern macOS &amp; Windows Workflows</h2>
+          <p data-i18n="features_subtitle">
+            Upgraded from OpenKey with modern C++17 architecture, native ARM64 support, smart launcher detection, and seamless cross-platform sync.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9zM9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+            </div>
+            <h3 data-i18n="f1_title">Native Apple Silicon &amp; Win 11 ARM64</h3>
+            <p data-i18n="f1_desc">Universal macOS binary (M1–M4 &amp; Intel) and smart Windows installer that auto-detects x64, Snapdragon ARM64, and x86 with crisp High-DPI rendering.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </div>
+            <h3 data-i18n="f2_title">Auto-English on Spotlight &amp; Raycast</h3>
+            <p data-i18n="f2_desc">Automatically switches to English (E) inside Spotlight, macOS Siri AI, Raycast, and Alfred without altering your active app's Vietnamese mode.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>
+            </div>
+            <h3 data-i18n="f3_title">SmartSwitchKey &amp; Hard Exclusion</h3>
+            <p data-i18n="f3_desc">Remembers V/E mode per application (including Windows UWP apps) and lets you bypass typing hooks completely for IDEs, Terminals, and games.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+            </div>
+            <h3 data-i18n="f4_title">Real-Time Mac ↔ Windows Macro Sync</h3>
+            <p data-i18n="f4_desc">Syncs text expansion tables automatically via your local Google Drive, OneDrive, iCloud Drive, or Dropbox folder — no external login needed.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3 data-i18n="f5_title">1-Click Secure Input &amp; Touch ID Keep</h3>
+            <p data-i18n="f5_desc">Detects password managers holding macOS Secure Input (V!) and preserves Accessibility permission across updates with a 1-time Touch ID local cert.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+            </div>
+            <h3 data-i18n="f6_title">Modern Windows 11 App Fixes</h3>
+            <p data-i18n="f6_desc">Eliminates stuck characters in Windows Terminal, PowerShell, modern Notepad, Start Search, Chrome, Edge, VS Code, and Microsoft Office.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5L20 7"/></svg>
+            </div>
+            <h3 data-i18n="f7_title">Smart Spellcheck &amp; Quick Convert</h3>
+            <p data-i18n="f7_desc">Avoids mangling common English words (raw, law, saw, saas), supports Telex/VNI/Simple Telex, 5 encodings, and instant clipboard conversion.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </div>
+            <h3 data-i18n="f8_title">Bilingual UI &amp; SHA-256 Auto-Update</h3>
+            <p data-i18n="f8_desc">Switch between English and Vietnamese UI instantaneously without restarting, and upgrade in 1 click with verified SHA-256 integrity.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screenshots Showcase -->
+    <section class="section section-alt" id="screenshots">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow" data-i18n="shots_eyebrow">Real Interface</span>
+          <h2 data-i18n="shots_title">Clean, Native UI Designed for Daily Clarity</h2>
+          <p data-i18n="shots_subtitle">
+            Explore all 6 actual screens from Hugo Open Key v3.2.9 — consistent card-based layout across macOS and Windows.
+          </p>
+        </div>
+
+        <div class="gallery-tabs" role="tablist" aria-label="Screenshot selector">
+          <button type="button" class="gallery-tab is-active" data-shot-index="0" data-i18n="shot_tab_0">Typing Engine</button>
+          <button type="button" class="gallery-tab" data-shot-index="1" data-i18n="shot_tab_1">System &amp; Updates</button>
+          <button type="button" class="gallery-tab" data-shot-index="2" data-i18n="shot_tab_2">Macro &amp; Cloud Sync</button>
+          <button type="button" class="gallery-tab" data-shot-index="3" data-i18n="shot_tab_3">Quick Consonants</button>
+          <button type="button" class="gallery-tab" data-shot-index="4" data-i18n="shot_tab_4">About</button>
+          <button type="button" class="gallery-tab" data-shot-index="5" data-i18n="shot_tab_5">Update Check</button>
+        </div>
+
+        <div class="gallery-stage">
+          <div class="gallery-main">
+            <button type="button" class="gallery-img-btn" id="open-lightbox-btn" aria-label="Zoom screenshot">
+              <img
+                id="gallery-active-img"
+                src="images/control-panel-typing.png"
+                alt="Hugo Open Key Control Panel — Typing tab"
+              />
+              <span class="zoom-hint" data-i18n="zoom_hint">Click to zoom</span>
+            </button>
+
+            <div class="gallery-info">
+              <h3 id="gallery-active-title">Typing Engine &amp; Smart App Rules</h3>
+              <p id="gallery-active-desc">
+                Configure Telex, VNI, or Simple Telex, switch encodings, enable Vietnamese spellcheck, Spotlight/search auto-English, and manage per-app exclusion lists in one clean view.
+              </p>
+              <a
+                class="btn btn-primary"
+                href="https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest"
+                target="_blank"
+                rel="noopener"
+                data-i18n="shots_cta"
+              >Download v3.2.9</a>
+            </div>
+          </div>
+
+          <div class="gallery-thumbs">
+            <button type="button" class="thumb-btn is-active" data-shot-index="0" aria-label="Typing Engine screenshot">
+              <img src="images/control-panel-typing.png" alt="Typing Engine tab" loading="lazy" />
+            </button>
+            <button type="button" class="thumb-btn" data-shot-index="1" aria-label="System settings screenshot">
+              <img src="images/control-panel-system.png" alt="System tab" loading="lazy" />
+            </button>
+            <button type="button" class="thumb-btn" data-shot-index="2" aria-label="Macro editor and Cloud sync screenshot">
+              <img src="images/macro-editor-cloud-sync.png" alt="Macro Editor & Cloud Sync" loading="lazy" />
+            </button>
+            <button type="button" class="thumb-btn" data-shot-index="3" aria-label="Macros and quick consonants screenshot">
+              <img src="images/control-panel-macro.png" alt="Macros & Quick Consonants tab" loading="lazy" />
+            </button>
+            <button type="button" class="thumb-btn" data-shot-index="4" aria-label="About tab screenshot">
+              <img src="images/control-panel-about.png" alt="About tab" loading="lazy" />
+            </button>
+            <button type="button" class="thumb-btn" data-shot-index="5" aria-label="Update check screenshot">
+              <img src="images/auto-update-check.png" alt="In-app Update Check" loading="lazy" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Install & SHA-256 -->
+    <section class="section" id="install">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow" data-i18n="install_eyebrow">Quick Setup</span>
+          <h2 data-i18n="install_title">Install in 30 Seconds</h2>
+          <p data-i18n="install_subtitle">
+            One unified installer per operating system. Verified SHA-256 checksums and public VirusTotal scans included.
+          </p>
+        </div>
+
+        <div class="install-switch-wrap">
+          <div class="install-switch" role="tablist" aria-label="Operating system install guide">
+            <button type="button" class="os-tab-btn is-active" data-os-tab="mac">macOS (12 → 27+)</button>
+            <button type="button" class="os-tab-btn" data-os-tab="win">Windows 10 / 11</button>
+          </div>
+        </div>
+
+        <div class="install-panel is-active" data-os-panel="mac">
+          <div class="steps-list">
+            <div class="step-card">
+              <span class="step-num">1</span>
+              <h4 data-i18n="mac_s1_t">Run 1-Line Terminal Installer</h4>
+              <p data-i18n="mac_s1_d">Paste the curl command above into Terminal to verify SHA-256, install into /Applications, and launch without Gatekeeper popups — or drag HugoOpenKey.app from the .dmg.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">2</span>
+              <h4 data-i18n="mac_s2_t">Grant Accessibility Permission</h4>
+              <p data-i18n="mac_s2_d">Toggle Hugo Open Key ON in System Settings → Privacy &amp; Security → Accessibility so Vietnamese accent marks work across every app.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">3</span>
+              <h4 data-i18n="mac_s3_t">Keep Permission Forever (Touch ID)</h4>
+              <p data-i18n="mac_s3_d">In Control Panel → System, click “Keep accessibility permanently across updates” once with Touch ID so future updates never ask for permission again.</p>
+            </div>
+          </div>
+          <div class="tip-banner" data-i18n="mac_tip">
+            Tip: If you installed manually via .dmg and macOS says “Not Opened”, click Done (never Move to Trash) → System Settings → Privacy &amp; Security → Open Anyway.
+          </div>
+        </div>
+
+        <div class="install-panel" data-os-panel="win">
+          <div class="steps-list">
+            <div class="step-card">
+              <span class="step-num">1</span>
+              <h4 data-i18n="win_s1_t">Run HugoOpenKey-Setup.exe</h4>
+              <p data-i18n="win_s1_d">Double-click the single unified installer and pick English or Tiếng Việt right on the first screen.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">2</span>
+              <h4 data-i18n="win_s2_t">Auto-Detects Your CPU</h4>
+              <p data-i18n="win_s2_d">Automatically installs the native binary for 64-bit x64, Snapdragon ARM64, or 32-bit x86 and closes any running older version cleanly.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">3</span>
+              <h4 data-i18n="win_s3_t">1-Click In-App Updates</h4>
+              <p data-i18n="win_s3_d">Whenever a new version ships, click “Check for Updates…” → “Download &amp; Install Now” with built-in SHA-256 verification.</p>
+            </div>
+          </div>
+          <div class="tip-banner" data-i18n="win_tip">
+            Tip: If Microsoft SmartScreen shows a blue prompt for a newly released open-source build, click “More info” → “Run anyway”.
+          </div>
+        </div>
+
+        <!-- Checksums Table -->
+        <div class="checksum-wrap">
+          <table class="checksum-table">
+            <thead>
+              <tr>
+                <th data-i18n="tbl_platform">Platform</th>
+                <th data-i18n="tbl_file">Installer File</th>
+                <th>SHA-256</th>
+                <th data-i18n="tbl_scan">Verification</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>macOS 12–27+</strong></td>
+                <td><code id="tbl-mac-name">HugoOpenKey-3.2.9-macOS-Universal.dmg</code></td>
+                <td><code class="sha-code">8c48f379d46ff156abbeba70e020f3e3cdb900900537a4549c184c10e099bf73</code></td>
+                <td><a href="https://www.virustotal.com/gui/file/8c48f379d46ff156abbeba70e020f3e3cdb900900537a4549c184c10e099bf73" target="_blank" rel="noopener">VirusTotal ↗</a></td>
+              </tr>
+              <tr>
+                <td><strong>Windows 10 / 11</strong></td>
+                <td><code id="tbl-win-name">HugoOpenKey-3.2.9-Windows-Setup.exe</code></td>
+                <td><code class="sha-code">8390a863c3723b2e9440a89a7392b0c5f6b2303dbe1a5685b15923ee633b72e7</code></td>
+                <td><a href="https://www.virustotal.com/gui/file/8390a863c3723b2e9440a89a7392b0c5f6b2303dbe1a5685b15923ee633b72e7" target="_blank" rel="noopener">VirusTotal ↗</a></td>
+              </tr>
+              <tr>
+                <td><strong>SHA256SUMS</strong></td>
+                <td><code>SHA256SUMS.txt</code></td>
+                <td><code class="sha-code">98e653b98450f4dd1b7342304b42015543a477da46a672a3352f9a44ea886ce0</code></td>
+                <td><a href="https://github.com/iDMA-dev/Hugo-Open-Key/blob/main/Releases/SHA256SUMS.txt" target="_blank" rel="noopener">GitHub ↗</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security & Privacy Section -->
+    <section class="section section-alt" id="security">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow" data-i18n="sec_eyebrow">Privacy &amp; Transparency</span>
+          <h2 data-i18n="sec_title">Zero Keylogger Commitment — Verifiable in 1 Minute</h2>
+          <p data-i18n="sec_subtitle">
+            Every system-wide Vietnamese IME needs keyboard event access to compose diacritics. Hugo Open Key ensures all typing stays strictly in memory on your device.
+          </p>
+        </div>
+
+        <div class="security-grid">
+          <div class="security-card">
+            <h3 data-i18n="sec1_t">🛡️ 100% Offline Typing &amp; Zero Telemetry</h3>
+            <p data-i18n="sec1_d">Never logs keystrokes to disk and never sends typing data to any server. Network access is used solely when checking GitHub for updates (and can be disabled anytime).</p>
+          </div>
+          <div class="security-card">
+            <h3 data-i18n="sec2_t">🧹 Automatic RAM Buffer Wipe</h3>
+            <p data-i18n="sec2_d">The in-progress word buffer is securely zeroed out (`secureZeroMemoryPortable`) whenever you finish a word, switch apps, click, or exit.</p>
+          </div>
+          <div class="security-card">
+            <h3 data-i18n="sec3_t">🔐 Secure Input &amp; Password Field Protection</h3>
+            <p data-i18n="sec3_d">Immediately pauses keyboard processing and clears buffers whenever macOS Secure Event Input activates in password fields, banking apps, or Bitwarden/1Password.</p>
+          </div>
+          <div class="security-card">
+            <h3 data-i18n="sec4_t">🔍 Verify Yourself with Any Firewall</h3>
+            <p data-i18n="sec4_d">Block all outbound connections for HugoOpenKey in macOS Firewall, Little Snitch, LuLu, or Windows Defender Firewall — Vietnamese typing continues working 100% normally.</p>
+          </div>
+        </div>
+
+        <div class="security-links">
+          <a class="btn btn-secondary" href="https://github.com/iDMA-dev/Hugo-Open-Key/blob/main/SECURITY.md" target="_blank" rel="noopener" data-i18n="sec_btn_policy">Read Security Architecture (SECURITY.md)</a>
+          <a class="btn btn-secondary" href="https://github.com/iDMA-dev/Hugo-Open-Key/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n="sec_btn_license">GNU GPL v3.0 License</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow" data-i18n="faq_eyebrow">FAQ</span>
+          <h2 data-i18n="faq_title">Frequently Asked Questions</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary data-i18n="faq1_q">Is Hugo Open Key a good replacement for UniKey, EVKey, or classic OpenKey?</summary>
+            <div class="faq-body" data-i18n="faq1_a">
+              Yes. Hugo Open Key builds on the open-source OpenKey engine and upgrades it for modern systems: native Apple Silicon (M1–M4) &amp; macOS 12–27+ support, native Windows 11 ARM64 + High-DPI card UI, fixes for Windows Terminal &amp; Notepad, Spotlight auto-English, and real-time Cloud macro sync.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary data-i18n="faq2_q">Why does Spotlight / Raycast switch to English while keeping Vietnamese in my editor?</summary>
+            <div class="faq-body" data-i18n="faq2_a">
+              Hugo Open Key detects floating search launchers (Spotlight, macOS Siri AI, Raycast, Alfred) and temporarily forces English (E) so search queries are never altered, without modifying the remembered state of the app behind them. You can also add IDEs, Terminals, or games to the Hard Exclusion list.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary data-i18n="faq3_q">How do I sync my text-expansion shortcuts (Macros) between Mac and Windows?</summary>
+            <div class="faq-body" data-i18n="faq3_a">
+              Open the Macro Editor and choose Cloud Sync. Hugo Open Key automatically detects your local Google Drive, OneDrive, iCloud Drive, or Dropbox folder and keeps macros synchronized both ways in real time without creating any extra account.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary data-i18n="faq4_q">How do I stop macOS from asking for Accessibility permission after every update?</summary>
+            <div class="faq-body" data-i18n="faq4_a">
+              Open Control Panel → System and click “Keep accessibility permanently across updates” (confirm with Touch ID once). Future updates installed via the 1-click updater or install-macos.sh will automatically re-sign locally with your trusted Keychain certificate.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary data-i18n="faq5_q">Is it completely free with no ads?</summary>
+            <div class="faq-body" data-i18n="faq5_a">
+              Yes — 100% free, no ads, no telemetry, licensed under GNU GPL v3.0. Corresponding source code is available on request via GitHub Issues under GPL-3.0 terms.
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section class="bottom-cta">
+      <div class="container">
+        <h2 data-i18n="bottom_title">Ready for Smooth, Reliable Vietnamese Typing?</h2>
+        <p data-i18n="bottom_subtitle">
+          Download the latest official release for macOS or Windows — free, offline-first, and verified with SHA-256.
+        </p>
+        <div class="cta-group">
+          <a
+            class="btn btn-primary"
+            id="dl-mac-bottom"
+            href="https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.9-macOS-Universal.dmg"
+            data-i18n="cta_mac"
+          >Download for macOS</a>
+          <a
+            class="btn btn-secondary"
+            id="dl-win-bottom"
+            href="https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.9-Windows-Setup.exe"
+            data-i18n="cta_win"
+          >Download for Windows</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div data-i18n="footer_copy">Developed by Hugo © 2026 • Based on OpenKey (GNU GPL v3.0)</div>
+      <div class="footer-links">
+        <a href="https://github.com/iDMA-dev/Hugo-Open-Key" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest" target="_blank" rel="noopener" data-i18n="footer_releases">Releases</a>
+        <a href="https://github.com/iDMA-dev/Hugo-Open-Key/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-i18n="hero_changelog">Changelog</a>
+        <a href="https://github.com/iDMA-dev/Hugo-Open-Key/blob/main/SECURITY.md" target="_blank" rel="noopener" data-i18n="nav_security">Security</a>
+        <a href="https://github.com/iDMA-dev/Hugo-Open-Key/issues" target="_blank" rel="noopener" data-i18n="footer_issues">Issues &amp; Support</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption">
+    <div class="lightbox-dialog">
+      <img id="lightbox-img" src="images/control-panel-typing.png" alt="Screenshot preview" />
+      <div class="lightbox-bar">
+        <div class="lightbox-caption" id="lightbox-caption">Typing Engine</div>
+        <div class="lightbox-controls">
+          <button type="button" class="lb-btn" id="lb-prev" data-i18n="lb_prev">← Prev</button>
+          <button type="button" class="lb-btn" id="lb-next" data-i18n="lb_next">Next →</button>
+          <button type="button" class="lb-btn" id="lb-close" data-i18n="lb_close">Close (Esc)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
