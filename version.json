@@ -1,11 +1,11 @@
 {
   "productName": "Hugo Open Key",
   "latestVersion": {
-    "versionName": "3.2.9",
-    "versionCode": 329
+    "versionName": "3.2.10",
+    "versionCode": 330
   },
   "latestWinVersion": {
-    "versionName": "3.2.9",
-    "versionCode": 590339
+    "versionName": "3.2.10",
+    "versionCode": 655875
   }
 }

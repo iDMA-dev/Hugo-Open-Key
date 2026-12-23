@@ -1,5 +1,23 @@
 # Hugo Open Key Changelog
 
+## Version 3.2.10 (2026-12-23) — Low-Spec Performance Optimization, Unified Macro Delivery, Engine/Memory Safety & Cross-Platform Cloud/UIPI Hardening
+- **Low-Spec Performance & Zero-Lag Hooks (`OpenKey.mm`, `OpenKeyManager.m`, `AppDelegate.m`, `OpenKey.cpp`, `OpenKeyHelper.cpp`, `SystemTrayHelper.cpp`, `AppDelegate.cpp`)**:
+  - Moved macOS Spotlight / Siri AI / Raycast / Alfred probing onto a serialized background queue protected by `_spotlightStateMtx` (100% lock-free on the hot typing path when hidden) with cached multi-monitor top-bar bounds (`NSApplicationDidChangeScreenParametersNotification`).
+  - Moved macOS `Secure Input` hidden-suspect inspection off the main thread using main-thread app snapshots and epoch invalidation so UI and typing stay responsive.
+  - Eliminated synchronous `8× GetAsyncKeyState` calls per keystroke on Windows using per-side L/R modifier tracking with focus-change resync before modifier edge updates.
+  - Gated Windows CJK IME probes by `HKL` primary language first (zero `GetGUIThreadInfo` overhead for Vietnamese/English users) with `150ms` caching and `120ms` toggle grace.
+  - Replaced blocking `Sleep(1000)` tray startup loops with `WM_TIMER` retries and asynchronous language-switch UI/Registry persistence.
+- **Unified Option (c) Macro Delivery & Double-Code `_syncKey` Parity (`OpenKey.mm`, `OpenKey.cpp`, `Engine.cpp`, `SystemTrayHelper.cpp`)**:
+  - Unified synchronous atomic macro emission within safe hook budgets (`128` event-pairs on macOS via `CGEventTapPostEvent`, covering ~1,900–2,000 characters in default 16-unit chunked mode; `256` event-pairs on Windows via single-call `SendInput` or verified non-elevated clipboard) and removed multi-tick async macro queues to prevent lost delimiters, out-of-order characters, or cross-focus leaks.
+  - When an ultra-long macro exceeds the synchronous budget without a safe clipboard path, the trigger is preserved untouched, the engine resets once, `_syncKey` stays accurate on `Space`/punctuation (clearing on `Return`/`KeypadEnter`/`Tab`/`Esc`), and the original delimiter passes through cleanly.
+  - Fixed `KEY_SPACE` explicitly setting `hExt = 3` when returning `vDoNothing`, capped `_syncKey` as a rolling tail (`<= 1024`), and cleared `_syncKey` before and after English-mode macros so consecutive English macros never emit stale VNI/Compound backspaces.
+- **Engine Bounds, Memory Safety & Windows MSVC Compatibility (`Engine.cpp`, `OpenKey.cpp`, `OpenKeyHelper.cpp`, `ModernUI.h`, `win32.h`, `CMakeLists.txt`, `OpenKey.vcxproj`)**:
+  - Added bounded run-length typing history (`TypingHistoryEntry`), raw `KeyStates` invalidation guards (`_hasValidKeyStatesForCurrentWord`), `hMacroKey` (`255`) and `_spaceCount` (`100,000`) caps, and immediate buffer wiping across app, caret, mode, and `Secure Input` transitions.
+  - Enabled `NOMINMAX` across all Windows targets along with a `Gdiplus` `std::min`/`std::max` compatibility shim in `ModernUI.h` (supporting both Windows 10 SDK `19041` and Windows 11 SDK `22621+`), restored `isAlphaWinKeyCode`/`checkHotKey`, and removed dead async/unused static symbols.
+- **Windows Cloud Sync I/O & UIPI Hardening (`Macro.cpp`, `OpenKeyHelper.cpp`, `OpenKey.cpp`, `OpenKeyManager.m`)**:
+  - Refused elevated Windows Cloud file mutations (fail-closed) and upgraded temp-file atomic publish to single-handle `GENERIC_WRITE | DELETE | FILE_READ_ATTRIBUTES` `FileRenameInfo` with 128-bit `FileIdInfo` (+ 64-bit fallback) `Win32HandleIdentity` and strict post-close `outPublishedFpVerified` timestamp verification (`FILE_FLAG_OPEN_REPARSE_POINT`).
+  - Added fail-closed tri-state Windows foreground elevation caching (`fg == NULL || fgPid == 0` treated as `Unknown`, never touching clipboard on `Unknown`, auto-clearing the 3s UIPI latch once verified), bounded clipboard `GlobalSize` NUL verification, and strict macOS HTTPS redirect host validation with streaming `64 KiB` metadata caps.
+
 ## Version 3.2.9 (2026-12-11) — Upgraded Vietnamese Spell Checking, Hard-Excluded App Rules UI, SmartSwitchKey Fixes & macOS Spotlight Auto-English
 - **Upgraded Vietnamese Spell Checking (`Engine.cpp`, `Vietnamese.cpp`)**:
   - Disallowed open `ă`/`â` without a closing consonant at word end so English words (`raw`, `law`, `saw`, `paw`, `saas`, `paas`) restore cleanly while valid Vietnamese (`ăn`, `ân`, `câu`, `cây`) remains intact.
