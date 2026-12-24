@@ -1,5 +1,19 @@
 # Hugo Open Key Changelog
 
+## Version 3.2.11 (2026-12-24) — Windows Accent-Loss Fix, Keyboard Hook Self-Recovery, Clipboard History Privacy & macOS Typing Fixes
+- **Windows Typing Reliability (`OpenKey.cpp`, `WinKeyClassifier.h`, `WinHookRecoveryPolicy.h`)**:
+  - Fixed the next word losing its accents after pressing Caps Lock, F1–F24, Menu, volume/media or numpad keys: these keys no longer enter the typing engine as if they were letters.
+  - Added automatic keyboard hook recovery after sleep/wake, screen unlock or a stalled app, while keeping the current word intact when the hook is still healthy.
+- **Windows Clipboard Privacy (`OpenKey.cpp`, `OpenKeyHelper.cpp`)**:
+  - Text pasted through the clipboard by the typing engine is now excluded from Win+V clipboard history and Cloud Clipboard.
+- **macOS Typing & Spotlight Fixes (`OpenKey.mm`, `OpenKeyManager.m`)**:
+  - Cleared the pending word when the system interrupts the keyboard event tap, kept the V/E shortcut working while Spotlight is open, stopped splitting emoji inside macros, and kept Spotlight detection stable when clicking inside Spotlight or opening it from the menu bar.
+- **Engine & Converter Correctness (`Engine.cpp`, `ConvertTool.cpp`)**:
+  - Fixed leftover word history after very long runs of symbols and prevented the code-table converter from merging characters outside the legacy two-byte range.
+- **Lower Background Resource Use (`OpenKey.mm`, `OpenKeyManager.cpp`, `Macro.cpp`)**:
+  - Fixed a slow memory leak of accessibility objects when switching apps on macOS, removed Spotlight probing on ordinary app switches, stopped Cloud macro sync wakeups on Windows when sync is off, and moved Cloud folder discovery to the background.
+- **Homepage Links**: the in-app and installer homepage links now open `https://idma-dev.github.io/Hugo-Open-Key/`.
+
 ## Version 3.2.10 (2026-12-23) — Low-Spec Performance Optimization, Unified Macro Delivery, Engine/Memory Safety & Cross-Platform Cloud/UIPI Hardening
 - **Low-Spec Performance & Zero-Lag Hooks (`OpenKey.mm`, `OpenKeyManager.m`, `AppDelegate.m`, `OpenKey.cpp`, `OpenKeyHelper.cpp`, `SystemTrayHelper.cpp`, `AppDelegate.cpp`)**:
   - Moved macOS Spotlight / Siri AI / Raycast / Alfred probing onto a serialized background queue protected by `_spotlightStateMtx` (100% lock-free on the hot typing path when hidden) with cached multi-monitor top-bar bounds (`NSApplicationDidChangeScreenParametersNotification`).
