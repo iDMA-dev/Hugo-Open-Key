@@ -1,5 +1,14 @@
 # Hugo Open Key Changelog
 
+## Version 3.2.12 (2026-12-25) — Digitally Signed In-App Updates
+- **Signed Updates on macOS & Windows (`UpdateConfig.h`, `WinUpdateSignature.h`, `OpenKeyManager.m`, `OpenKeyHelper.cpp`)**:
+  - Every release now ships `SHA256SUMS.txt.sig`, an ECDSA P-256 / SHA-256 signature. The app verifies it with public keys built into the app before it reads any checksum or downloads an installer.
+  - An update with a missing or invalid signature is refused. A network problem is reported separately, with a prompt to try again.
+  - Two public keys are built in (primary and backup), so updates can continue if the primary key ever has to be retired.
+- **Update Dialog**: removed the "Open GitHub Page" button from the update flow, so an update that fails verification is not followed by a prompt to install by hand.
+- **Verify It Yourself (`SECURITY.md`)**: added both public keys and the OpenSSL commands to check a release.
+- **Note**: updating from 3.2.11 or earlier to 3.2.12 still relies on the SHA-256 check only. Signature verification applies to updates installed from 3.2.12 onwards.
+
 ## Version 3.2.11 (2026-12-24) — Windows Accent-Loss Fix, Keyboard Hook Self-Recovery, Clipboard History Privacy & macOS Typing Fixes
 - **Windows Typing Reliability (`OpenKey.cpp`, `WinKeyClassifier.h`, `WinHookRecoveryPolicy.h`)**:
   - Fixed the next word losing its accents after pressing Caps Lock, F1–F24, Menu, volume/media or numpad keys: these keys no longer enter the typing engine as if they were letters.

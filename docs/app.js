@@ -3,7 +3,7 @@
 
   var REPO_OWNER = "iDMA-dev";
   var REPO_NAME = "Hugo-Open-Key";
-  var DEFAULT_VERSION = "3.2.11";
+  var DEFAULT_VERSION = "3.2.12";
 
   var I18N = {
     en: {
@@ -606,7 +606,7 @@
         }
       })
       .catch(function () {
-        // Silent fallback to built-in v3.2.11 defaults
+        // Silent fallback to built-in v3.2.12 defaults
       });
 
     // 2. Fetch GitHub star count gracefully

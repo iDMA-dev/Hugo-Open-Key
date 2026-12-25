@@ -29,6 +29,30 @@ shasum -a 256 -c Releases/SHA256SUMS.txt
 Get-FileHash .\HugoOpenKey-3.2.9-Windows-Setup.exe -Algorithm SHA256
 ```
 
+### Chữ ký số của bản cập nhật (từ `v3.2.12`)
+Mỗi bản phát hành đi kèm thêm `SHA256SUMS.txt.sig`, là chữ ký **ECDSA P-256 / SHA-256** trên nguyên byte tệp `SHA256SUMS.txt`. Khi bấm **`Tải & Cài đặt ngay`**, ứng dụng kiểm chữ ký này bằng khoá công khai có sẵn trong ứng dụng **trước khi** đọc mã băm và tải bộ cài. Chữ ký thiếu hoặc sai thì ứng dụng từ chối cập nhật.
+
+Khoá công khai chính (lưu thành `primary.pub.pem`):
+```
+-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEBPcN/IBf9waDr+199YPVkY8CREM3
+QxZXkfFV1briZJmSBDzLzLBSCYMhbDuJdAAhr+662tC4TG/z08zgqfPSug==
+-----END PUBLIC KEY-----
+```
+Khoá công khai dự phòng (chỉ dùng khi khoá chính không còn an toàn hoặc bị mất):
+```
+-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE8ZLfbcBCgx7ciF1tjvPLVlunemrI
+SXO+kv0bkzbyRAf/yjM6tku2/nirNJM8tZkEZ72fFWcXrR8gPh5ob3NjrA==
+-----END PUBLIC KEY-----
+```
+Tự kiểm bằng OpenSSL:
+```bash
+openssl base64 -d -A -in SHA256SUMS.txt.sig -out SHA256SUMS.sig.der
+openssl dgst -sha256 -verify primary.pub.pem -signature SHA256SUMS.sig.der SHA256SUMS.txt
+```
+**Giới hạn:** chữ ký bảo vệ việc cập nhật ngay trong ứng dụng từ `v3.2.12` trở đi. Lần tải đầu tiên từ trang web, cài bằng lệnh `curl | bash` và lần cập nhật từ bản cũ lên `v3.2.12` vẫn chỉ đối chiếu SHA-256.
+
 ## 4. Xử lý khi Microsoft SmartScreen hoặc macOS Gatekeeper cảnh báo tệp mới
 - **Windows:** Nếu chưa gắn chứng chỉ thương mại (Azure Trusted Signing / EV Code Signing), Windows có thể hiện màn hình SmartScreen cho tệp `.exe` mới xuất bản (*More info → Run anyway*). Quản trị viên dự án có thể gửi tệp `Setup.exe` lên cổng miễn phí Microsoft WDSI (`https://www.microsoft.com/en-us/wdsi/filesubmission`) để đăng ký danh tiếng tệp.
 - **macOS:** Khi tải `.dmg` qua trình duyệt mà chưa qua Apple Developer ID Notarization, người dùng chọn *Done* (không chọn *Move to Trash*) rồi mở **System Settings → Privacy & Security → Open Anyway**.

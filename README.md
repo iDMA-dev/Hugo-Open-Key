@@ -9,7 +9,7 @@
 [![Privacy](https://img.shields.io/badge/B%E1%BA%A3o%20m%E1%BA%ADt-100%25%20Offline%20%7C%20Zero%20Telemetry-brightgreen)](./SECURITY.md)
 [![License](https://img.shields.io/badge/Gi%E1%BA%A5y%20ph%C3%A9p-GPL--3.0-blue)](./LICENSE)
 
-**[🌐 Trang chủ (EN/VI)](https://idma-dev.github.io/Hugo-Open-Key/)** • **[🍎 Tải cho macOS (.dmg)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.11-macOS-Universal.dmg)** • **[🪟 Tải cho Windows (Setup.exe)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.11-Windows-Setup.exe)** • **[📦 Tất cả phiên bản](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest)** • **[📖 Hướng dẫn cài đặt](./HUONG_DAN_CAI_DAT_VA_UPDATE.md)**
+**[🌐 Trang chủ (EN/VI)](https://idma-dev.github.io/Hugo-Open-Key/)** • **[🍎 Tải cho macOS (.dmg)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.12-macOS-Universal.dmg)** • **[🪟 Tải cho Windows (Setup.exe)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.12-Windows-Setup.exe)** • **[📦 Tất cả phiên bản](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest)** • **[📖 Hướng dẫn cài đặt](./HUONG_DAN_CAI_DAT_VA_UPDATE.md)**
 
 ---
 
@@ -17,16 +17,17 @@
 
 ---
 
-## 📥 Tải về bản chính thức mới nhất (`v3.2.11`)
+## 📥 Tải về bản chính thức mới nhất (`v3.2.12`)
 
 👉 Trang tải chính thức: **[GitHub Releases — Tải ngay tại đây](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest)**  
 *(Hoặc tải trực tiếp trong thư mục [`Releases/`](./Releases) của kho lưu trữ này)*
 
 | Hệ điều hành | Tệp cài đặt (chỉ 1 file duy nhất) | Dòng máy hỗ trợ | Link tải nhanh | Kiểm tra VirusTotal |
 | :--- | :--- | :--- | :--- | :--- |
-| **🍎 macOS** | `HugoOpenKey-3.2.11-macOS-Universal.dmg` | macOS 12 → 27+ (`Apple Silicon` + `Intel`) | **[Tải bản macOS (.dmg)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.11-macOS-Universal.dmg)** | **[Xem quét VirusTotal](https://www.virustotal.com/gui/file/5078a8dbbe1c6a34413d2a2975a07e4a4c8ee4fbec69bef8d0588d98635faae3)** |
-| **🪟 Windows** | `HugoOpenKey-3.2.11-Windows-Setup.exe` | Windows 10 / 11 (`x64` / `ARM64` / `x86`) | **[Tải bản Windows (Setup.exe)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.11-Windows-Setup.exe)** | **[Xem quét VirusTotal](https://www.virustotal.com/gui/file/628f5d5cd7367c5e8f9a52f0d26d9514e9dbe2f63d810b12594075dd08ca18eb)** |
+| **🍎 macOS** | `HugoOpenKey-3.2.12-macOS-Universal.dmg` | macOS 12 → 27+ (`Apple Silicon` + `Intel`) | **[Tải bản macOS (.dmg)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.12-macOS-Universal.dmg)** | **[Xem quét VirusTotal](https://www.virustotal.com/gui/file/85c44c317afcc954869db3ec10239f1ddc1322ebb1ec2cbade551eeee7b48498)** |
+| **🪟 Windows** | `HugoOpenKey-3.2.12-Windows-Setup.exe` | Windows 10 / 11 (`x64` / `ARM64` / `x86`) | **[Tải bản Windows (Setup.exe)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.12-Windows-Setup.exe)** | **[Xem quét VirusTotal](https://www.virustotal.com/gui/file/5952e06956158bb5bf8286e4d0513263c4ceee0ca8c385819c417abf832db3d2)** |
 | **🔐 Checksum** | `SHA256SUMS.txt` | Mã kiểm tra toàn vẹn tệp tin | **[Xem SHA256SUMS.txt](./Releases/SHA256SUMS.txt)** | — |
+| **✍️ Chữ ký số** | `SHA256SUMS.txt.sig` | Chữ ký ECDSA P-256 của `SHA256SUMS.txt`, ứng dụng tự kiểm khi cập nhật (từ `v3.2.12`) | **[Cách tự kiểm chữ ký](./SECURITY.md)** | — |
 
 ---
 
@@ -76,13 +77,13 @@
   curl -fsSL https://raw.githubusercontent.com/iDMA-dev/Hugo-Open-Key/main/scripts/install-macos.sh | bash
   ```
 - **Cách 2 — Cài từ tệp `.dmg`:**
-  1. Tải và mở `HugoOpenKey-3.2.11-macOS-Universal.dmg`, kéo biểu tượng **HugoOpenKey** thả vào **Applications** theo mũi tên trên cửa sổ.
+  1. Tải và mở `HugoOpenKey-3.2.12-macOS-Universal.dmg`, kéo biểu tượng **HugoOpenKey** thả vào **Applications** theo mũi tên trên cửa sổ.
   2. Nếu macOS báo *"HugoOpenKey Not Opened"*: bấm **Done** *(không bấm Move to Trash)* → mở **System Settings → Privacy & Security** → kéo xuống bấm **Open Anyway** *(hoặc chạy `xattr -cr /Applications/HugoOpenKey.app` trong Terminal)*.
   3. Bật công tắc **Hugo Open Key** trong mục **Accessibility (Trợ năng / Device Control)**.
   4. **Mẹo quan trọng:** Trong lần đầu mở **Bảng điều khiển → Hệ thống**, bấm **`🔐 Giữ quyền vĩnh viễn khi cập nhật...`** (xác nhận Touch ID 1 lần) để các bản sau tự giữ quyền Trợ năng trọn đời!
 
 ### 2. Trên Windows 10 / Windows 11
-1. Tải tệp duy nhất **`HugoOpenKey-3.2.11-Windows-Setup.exe`** và nhấp đúp để chạy.
+1. Tải tệp duy nhất **`HugoOpenKey-3.2.12-Windows-Setup.exe`** và nhấp đúp để chạy.
 2. Nếu Windows SmartScreen hiện thông báo bảo vệ cho tệp mới phát hành: bấm **`More info` (Thông tin thêm)** → chọn **`Run anyway` (Vẫn chạy)**.
 3. Trình cài đặt tự nhận diện kiến trúc máy (`x64`, `ARM64` hoặc `x86`), tự động đóng bản cũ êm ái, tạo biểu tượng Desktop, bật khởi động cùng Windows và mở bộ gõ ngay.
 
@@ -146,7 +147,7 @@ Hoàn toàn **miễn phí 100%**, phát hành theo giấy phép **GNU GPL v3.0**
 - **Bilingual UI (`English` / `Tiếng Việt`):** Instant 1-click UI language switching from the Menu Bar / System Tray, Control Panel footer, or Windows installer.
 - **Smart App Switching & Hard Exclusion:** Per-app input memory, automatic English mode on Spotlight / Raycast / Alfred (macOS), and hard app exclusion lists.
 - **Real-time Mac ↔ Windows Macro Sync:** Syncs text expansion shortcuts seamlessly via local Google Drive, OneDrive, iCloud Drive, or Dropbox folders.
-- **Direct Downloads (`v3.2.11`):** [macOS Universal (.dmg)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.11-macOS-Universal.dmg) • [Windows Unified Installer (Setup.exe)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.11-Windows-Setup.exe) • [All Releases](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest)
+- **Direct Downloads (`v3.2.12`):** [macOS Universal (.dmg)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.12-macOS-Universal.dmg) • [Windows Unified Installer (Setup.exe)](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest/download/HugoOpenKey-3.2.12-Windows-Setup.exe) • [All Releases](https://github.com/iDMA-dev/Hugo-Open-Key/releases/latest)
 
 ---
 

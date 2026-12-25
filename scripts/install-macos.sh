@@ -487,7 +487,7 @@ if [[ "${CS_IDENTIFIER}" != "${BUNDLE_ID}" ]]; then
 fi
 
 STAGE_IS_ADHOC=0
-if printf '%s\n' "${CS_DETAILS}" | grep -q '^Signature=adhoc'; then
+if grep -q '^Signature=adhoc' <<< "${CS_DETAILS}"; then
   STAGE_IS_ADHOC=1
 fi
 
@@ -499,7 +499,7 @@ if [[ -z "${REQ_TEAM_ID}" ]] && [[ -d "${DEST_APP}" ]]; then
   if [[ -n "${DEST_CFG_TID}" ]] && [[ "${DEST_CFG_TID}" != '$('* ]] && [[ "${DEST_CFG_TID}" != '${'* ]]; then
     REQ_TEAM_ID="${DEST_CFG_TID}"
   fi
-  if printf '%s\n' "${DEST_CS}" | grep -q '^Authority=Developer ID Application:'; then
+  if grep -q '^Authority=Developer ID Application:' <<< "${DEST_CS}"; then
     DEST_LIVE_TID="$(printf '%s\n' "${DEST_CS}" | sed -n 's/^TeamIdentifier=//p' | head -n 1)"
     if [[ -n "${DEST_LIVE_TID}" ]] && [[ "${DEST_LIVE_TID}" != "not set" ]]; then
       if [[ -n "${REQ_TEAM_ID}" ]] && [[ "${REQ_TEAM_ID}" != "${DEST_LIVE_TID}" ]]; then
@@ -523,7 +523,7 @@ if [[ -n "${REQ_TEAM_ID}" ]]; then
   fi
   ORIGIN_VERIFIED=1
 elif [[ "${STAGE_IS_ADHOC}" -eq 0 ]]; then
-  if printf '%s\n' "${CS_DETAILS}" | grep -q '^Authority=Developer ID Application:'; then
+  if grep -q '^Authority=Developer ID Application:' <<< "${CS_DETAILS}"; then
     STAGE_TID="$(printf '%s\n' "${CS_DETAILS}" | sed -n 's/^TeamIdentifier=//p' | head -n 1)"
     DEVID_ANY_REQ="identifier \"${BUNDLE_ID}\" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = \"${STAGE_TID}\""
     if [[ ! "${STAGE_TID}" =~ ^[A-Z0-9]{10}$ ]] || ! codesign --verify --deep --strict -R="${DEVID_ANY_REQ}" "${STAGE_APP}" 2>/dev/null; then
@@ -531,7 +531,7 @@ elif [[ "${STAGE_IS_ADHOC}" -eq 0 ]]; then
       exit 1
     fi
     ORIGIN_VERIFIED=1
-  elif ! printf '%s\n' "${CS_DETAILS}" | grep -q '^Authority=Hugo Open Key Code Signing$'; then
+  elif ! grep -q '^Authority=Hugo Open Key Code Signing$' <<< "${CS_DETAILS}"; then
     echo "LỖI: Gói ứng dụng được ký bởi chứng chỉ không nhận diện được — dừng cài đặt." >&2
     exit 1
   fi
