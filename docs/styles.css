@@ -394,6 +394,7 @@ pre {
 }
 
 .cli-cmd-row code {
+  min-width: 0;
   font-size: 0.82rem;
   color: #f8fafc;
   overflow-x: auto;
@@ -1063,7 +1064,24 @@ pre {
   }
   .hero-grid,
   .gallery-main {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 960px) {
+  .navbar .version-pill,
+  .navbar .star-count {
+    display: none;
+  }
+  .navbar-inner {
+    gap: 12px;
+  }
+  .nav-links {
+    gap: 12px;
+  }
+  .nav-links a {
+    font-size: 0.86rem;
+    white-space: nowrap;
   }
 }
 
@@ -1091,9 +1109,27 @@ pre {
   .cta-group .btn {
     width: 100%;
   }
-  .version-pill,
-  .star-count {
+  .gh-nav-btn > span {
     display: none;
+  }
+  .gh-nav-btn {
+    padding: 8px;
+  }
+  .container {
+    padding: 0 16px;
+  }
+  .navbar-inner {
+    gap: 8px;
+  }
+  .brand {
+    gap: 8px;
+  }
+  .lang-btn {
+    padding: 5px 9px;
+  }
+  .checksum-table th,
+  .checksum-table td {
+    padding: 12px 10px;
   }
 }
 
